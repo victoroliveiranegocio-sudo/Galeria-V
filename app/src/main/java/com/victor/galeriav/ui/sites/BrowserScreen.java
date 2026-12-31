@@ -34,6 +34,7 @@ import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.SiteStore;
 import com.victor.galeriav.domain.CollectedImage;
 import com.victor.galeriav.domain.SiteItem;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 
 import java.util.ArrayList;
@@ -201,6 +202,8 @@ public final class BrowserScreen {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 2),
                 Ui.dp(ctx, 78), Ui.dp(ctx, 2));
+        bar.setBackground(Glass.drawable(ctx, skin.colors, 0f, 0.65f));
+        Glass.elevate(bar, ctx, 8f);
         root.addView(bar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
@@ -237,7 +240,8 @@ public final class BrowserScreen {
         chip = SitesUi.text(ctx, skin, "", 14, skin.fontColor, true);
         chip.setPadding(Ui.dp(ctx, 14), Ui.dp(ctx, 9),
                 Ui.dp(ctx, 14), Ui.dp(ctx, 9));
-        chip.setBackground(Ui.rounded(skin.colors.cardVeil, 999, ctx));
+        chip.setBackground(Glass.drawable(ctx, skin.colors, 999f, 0.7f));
+        Glass.elevate(chip, ctx, 8f);
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setVisibility(View.GONE);
@@ -1072,8 +1076,9 @@ public final class BrowserScreen {
     private void refreshTheme() {
         Context ctx = host.activity();
         SitesUi.Skin skin = SitesUi.skin(ctx);
-        bar.setBackgroundColor(skin.colors.cardVeil);
-        chip.setBackground(Ui.rounded(skin.colors.cardVeil, 999, ctx));
+        bar.setBackground(Glass.drawable(ctx, skin.colors, 0f, 0.65f));
+        chip.setBackground(Glass.drawable(ctx, skin.colors, 999f, 0.7f));
+        Glass.elevate(chip, ctx, 8f);
         chip.setTextColor(skin.fontColor);
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);

@@ -17,6 +17,7 @@ import android.widget.TextView;
 import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.FontStore;
 import com.victor.galeriav.data.Prefs;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.windows.FloatingWindow;
 
@@ -69,14 +70,12 @@ final class SitesUi {
         return view;
     }
 
-    /** Cartão translúcido arredondado, como nas configurações. */
+    /** Cartão de vidro Liquid Glass, como nas configurações. */
     static LinearLayout card(Context ctx, Skin skin) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = Ui.rounded(skin.colors.cardVeil, 24, ctx);
-        bg.setStroke(Ui.dp(ctx, 1),
-                ThemeEngine.withAlpha(skin.colors.accent, 0.22f));
-        card.setBackground(bg);
+        card.setBackground(Glass.drawable(ctx, skin.colors, Glass.CARD_RADIUS_DP, 0.55f));
+        Glass.elevate(card, ctx, 6f);
         card.setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 6),
                 Ui.dp(ctx, 6), Ui.dp(ctx, 6));
         return card;
@@ -217,7 +216,7 @@ final class SitesUi {
             e.setTypeface(skin.typeface);
         }
         GradientDrawable bg = Ui.rounded(
-                ThemeEngine.withAlpha(skin.colors.card, 0.85f), 14, ctx);
+                ThemeEngine.withAlpha(skin.colors.card, 0.85f), 18, ctx);
         bg.setStroke(Ui.dp(ctx, 1),
                 ThemeEngine.withAlpha(skin.colors.accent, 0.35f));
         e.setBackground(bg);
