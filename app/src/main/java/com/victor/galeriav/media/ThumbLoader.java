@@ -145,6 +145,9 @@ public final class ThumbLoader {
         if (maxKb < 4096) {
             maxKb = 4096;
         }
+        if (maxKb > 48 * 1024) {
+            maxKb = 48 * 1024;
+        }
         return new LruCache<String, Bitmap>(maxKb) {
             @Override
             protected int sizeOf(String key, Bitmap value) {
@@ -508,6 +511,11 @@ public final class ThumbLoader {
         while (srcW / (sample * 2) >= reqW && srcH / (sample * 2) >= reqH) {
             sample *= 2;
         }
+        // Teto de pixels decodificados (screenshot/panorama gigante).
+        while ((long) (srcW / sample) * (srcH / sample) > 3000000L
+                || srcW / sample > 2048 || srcH / sample > 2048) {
+            sample *= 2;
+        }
         return sample;
     }
 
@@ -593,8 +601,18 @@ public final class ThumbLoader {
             }
             Bitmap frame = null;
             try {
-                frame = retriever.getFrameAtTime();
-            } catch (Exception ignored) {
+                if (android.os.Build.VERSION.SDK_INT >= 27) {
+                    frame = retriever.getScaledFrameAtTime(0L,
+                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                            Math.max(1, w * 2), Math.max(1, h * 2));
+                }
+            } catch (Throwable ignored) {
+            }
+            if (frame == null) {
+                try {
+                    frame = retriever.getFrameAtTime();
+                } catch (Throwable ignored) {
+                }
             }
             if (frame == null) {
                 frame = retriever.getFrameAtTime(0L,
@@ -607,7 +625,7 @@ public final class ThumbLoader {
             // do alvo mantendo folga para o recorte central.
             float scale = Math.max((float) w / frame.getWidth(),
                     (float) h / frame.getHeight());
-            if (scale < 0.5f) {
+            if (scale < 0.67f) {
                 int sw = Math.max(1, Math.round(frame.getWidth() * scale * 1.5f));
                 int sh = Math.max(1, Math.round(frame.getHeight() * scale * 1.5f));
                 Bitmap scaled = Bitmap.createScaledBitmap(frame, sw, sh, true);
@@ -617,7 +635,7 @@ public final class ThumbLoader {
                 return scaled;
             }
             return frame;
-        } catch (Exception e) {
+        } catch (Throwable e) {
             return null;
         } finally {
             try {

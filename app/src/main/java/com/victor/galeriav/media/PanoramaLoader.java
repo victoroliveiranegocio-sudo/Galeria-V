@@ -28,13 +28,18 @@ public final class PanoramaLoader {
     private PanoramaLoader() {
     }
 
+    /** Esvazia o cache de panoramas (pressão de memória). */
+    public static void clearMemory() {
+        CACHE.evictAll();
+    }
+
     private static final int PLACEHOLDER_COLOR = 0xFF20242A;
 
     private static final LruCache<String, Bitmap> CACHE = createCache();
 
     private static LruCache<String, Bitmap> createCache() {
         // Panoramas são grandes (tamanho do cartão); teto de 16 MB.
-        int maxKb = 16 * 1024;
+        int maxKb = 12 * 1024;
         return new LruCache<String, Bitmap>(maxKb) {
             @Override
             protected int sizeOf(String key, Bitmap value) {
@@ -52,8 +57,8 @@ public final class PanoramaLoader {
         if (view == null) {
             return;
         }
-        final int width = w > 0 ? Math.min(w, 1600) : 800;
-        final int height = h > 0 ? Math.min(h, 1600) : 450;
+        final int width = w > 0 ? Math.min(w, 1080) : 800;
+        final int height = h > 0 ? Math.min(h, 1080) : 450;
 
         final List<MediaItem> covers = new ArrayList<MediaItem>();
         if (folder != null && folder.coverOldest != null) {
@@ -89,8 +94,8 @@ public final class PanoramaLoader {
         if (box < 128) {
             box = 128;
         }
-        if (box > 1280) {
-            box = 1280;
+        if (box > 768) {
+            box = 768;
         }
 
         final Context app = view.getContext().getApplicationContext();

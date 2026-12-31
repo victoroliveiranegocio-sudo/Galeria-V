@@ -84,8 +84,16 @@ public final class Blur {
                 return null;
             }
             if (factor > 1) {
+                int upW = base.getWidth();
+                int upH = base.getHeight();
+                int maxDim = Math.max(upW, upH);
+                if (maxDim > 1440) {
+                    float k = 1440f / maxDim;
+                    upW = Math.max(1, Math.round(upW * k));
+                    upH = Math.max(1, Math.round(upH * k));
+                }
                 Bitmap up = Bitmap.createScaledBitmap(
-                        blurred, base.getWidth(), base.getHeight(), true);
+                        blurred, upW, upH, true);
                 if (up != blurred) {
                     blurred.recycle();
                 }
