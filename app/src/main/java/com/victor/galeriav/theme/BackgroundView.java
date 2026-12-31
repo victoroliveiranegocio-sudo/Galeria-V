@@ -494,6 +494,12 @@ public class BackgroundView extends View {
                 && srcH / (sample * 2) >= targetH) {
             sample *= 2;
         }
+        // Teto de pixels: foto altíssima/larguíssima nunca decodifica
+        // inteira só porque uma dimensão não passa no teste acima.
+        while ((long) (srcW / sample) * (srcH / sample) > 4000000L
+                || srcW / sample > 2560 || srcH / sample > 2560) {
+            sample *= 2;
+        }
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inSampleSize = sample;
         opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
