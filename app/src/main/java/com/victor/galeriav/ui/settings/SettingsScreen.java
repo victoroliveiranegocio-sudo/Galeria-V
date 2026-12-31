@@ -30,6 +30,7 @@ import com.victor.galeriav.domain.DisplayStyle;
 import com.victor.galeriav.domain.Harmony;
 import com.victor.galeriav.domain.ThumbShape;
 import com.victor.galeriav.domain.TransitionStyle;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.sites.SitesScreen;
 import com.victor.galeriav.ui.windows.FloatingWindow;
@@ -245,7 +246,8 @@ public final class SettingsScreen {
         if (direction != 0) {
             content.setAlpha(0f);
             content.setTranslationX(Ui.dp(ctx, direction > 0 ? 28 : -28));
-            content.animate().alpha(1f).translationX(0f).setDuration(200).start();
+            content.animate().alpha(1f).translationX(0f).setDuration(280)
+                    .setInterpolator(Glass.spring()).start();
         }
     }
 
@@ -305,7 +307,7 @@ public final class SettingsScreen {
                 editorLabel.isEmpty() ? "Perguntar ao editar" : editorLabel,
                 Page.EDITOR, false));
         geral.addView(topicRow("◍", "Sites", "Seus sites", Page.SITES, false));
-        geral.addView(topicRow("i", "Sobre", "1.04", Page.SOBRE, false));
+        geral.addView(topicRow("i", "Sobre", "1.05", Page.SOBRE, false));
         col.addView(geral);
 
         return scroll(col);
@@ -1090,7 +1092,7 @@ public final class SettingsScreen {
         name.setPadding(0, Ui.dp(ctx, 14), 0, 0);
         card.addView(name);
 
-        TextView version = txt("Versão 1.04", 14, colors.accent2, false);
+        TextView version = txt("Versão 1.05", 14, colors.accent2, false);
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, Ui.dp(ctx, 2), 0, 0);
         card.addView(version);
@@ -1142,13 +1144,12 @@ public final class SettingsScreen {
         return scroll;
     }
 
-    /** Cartão translúcido do tema, como na amostra. */
+    /** Cartão de vidro Liquid Glass (translúcido, sem blur na rolagem). */
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = Ui.rounded(colors.cardVeil, 24, ctx);
-        bg.setStroke(Ui.dp(ctx, 1), ThemeEngine.withAlpha(colors.accent, 0.22f));
-        card.setBackground(bg);
+        card.setBackground(Glass.drawable(ctx, colors, Glass.CARD_RADIUS_DP, 0.55f));
+        Glass.elevate(card, ctx, 6f);
         card.setPadding(0, Ui.dp(ctx, 6), 0, Ui.dp(ctx, 6));
         return card;
     }
@@ -1186,7 +1187,7 @@ public final class SettingsScreen {
         row.setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 10), Ui.dp(ctx, 16), Ui.dp(ctx, 10));
         if (selected) {
             GradientDrawable bg = Ui.rounded(
-                    ThemeEngine.withAlpha(colors.accent, 0.16f), 16, ctx);
+                    ThemeEngine.withAlpha(colors.accent, 0.16f), 20, ctx);
             row.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(ThemeEngine.withAlpha(colors.accent, 0.28f)),
                     bg, null));
