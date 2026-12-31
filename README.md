@@ -133,3 +133,12 @@ esquerdo) aplicadas ao app inteiro, sem regredir funções:
 - Só o POCO confirma: sensação do vidro sobre as fotos dele,
   fluidez das grades com o aro especular, abertura das janelas
   frosted e as animações elásticas nos dois modos de navegação.
+
+## Lote 6 — 1.06: correção de abertura + ícone do mascote
+
+- Crash ao abrir no POCO: inicialização endurecida (fallbacks, trabalho
+  de fundo após o primeiro frame e protegido, getters de prefs seguros,
+  fonte fora da thread principal, tetos de memória/fila, registro local
+  do último erro em Configurações > Sobre).
+- Ícone refeito: mascote com câmera sem deformar, proporções originais,
+  dentro da zona segura adaptativa, fundo teal de vidro.
