@@ -2,6 +2,7 @@ package com.victor.galeriav;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
@@ -27,6 +28,8 @@ import com.victor.galeriav.domain.FolderItem;
 import com.victor.galeriav.domain.MediaItem;
 import com.victor.galeriav.download.DownloadQueue;
 import com.victor.galeriav.theme.BackgroundView;
+import com.victor.galeriav.theme.Glass;
+import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.folder.FolderScreen;
 import com.victor.galeriav.ui.home.HomeScreen;
 import com.victor.galeriav.ui.settings.SettingsScreen;
@@ -43,8 +46,8 @@ import java.util.List;
  * Atividade única do GaleriaV.
  *
  * A tela inicial é sempre a de pastas. O único botão do app é o de três
- * traços no canto inferior direito (PNG transparente, sem borda, tile ou
- * moldura), que abre as configurações. A navegação entre pastas, mídia e
+ * traços no canto inferior direito, flutuando numa bolha de vidro
+ * Liquid Glass (1.05), que abre as configurações. A navegação entre pastas, mídia e
  * configurações é uma pilha simples sobre o fundo do tema.
  */
 public class MainActivity extends Activity implements Host {
@@ -62,6 +65,8 @@ public class MainActivity extends Activity implements Host {
     private FolderItem currentFolder;
     private List<MediaItem> currentMedia;
     private int currentIndex;
+    /** Visualizador girado para paisagem pelo ícone de girar a tela. */
+    private boolean viewerLandscape;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,12 +86,12 @@ public class MainActivity extends Activity implements Host {
         menuButton = new ImageView(this);
         menuButton.setImageResource(R.drawable.menu_tres_tracos);
         menuButton.setContentDescription("Configurações");
-        int size = Ui.dp(this, 56);
+        int size = Ui.dp(this, 60);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
         lp.gravity = Gravity.BOTTOM | Gravity.END;
         lp.rightMargin = Ui.dp(this, 10);
         lp.bottomMargin = Ui.dp(this, 18);
-        int pad = Ui.dp(this, 12);
+        int pad = Ui.dp(this, 16);
         menuButton.setPadding(pad, pad, pad, pad);
         menuButton.setOnClickListener(v -> openSettings());
         // Dentro da área segura: acima da barra de botões/gestos.
@@ -140,6 +145,7 @@ public class MainActivity extends Activity implements Host {
 
     @Override
     public void openFolder(FolderItem folder) {
+        resetOrientation();
         currentFolder = folder;
         screen = Screen.FOLDER;
         swap(FolderScreen.create(this, folder), true);
@@ -156,6 +162,7 @@ public class MainActivity extends Activity implements Host {
     @Override
     public void openSettings() {
         if (screen == Screen.SETTINGS) return;
+        resetOrientation();
         screen = Screen.SETTINGS;
         // Sem o botão de três traços dentro das configurações:
         // lá ele não teria função (já estamos nelas).
@@ -197,6 +204,31 @@ public class MainActivity extends Activity implements Host {
         startActivityForResult(intent, REQ_FONT_FOLDER);
     }
 
+    /**
+     * Girar a tela no visualizador (ícone no canto inferior esquerdo):
+     * alterna retrato e paisagem só enquanto a mídia está aberta.
+     * configChanges já cobre orientation|screenSize, então a tela não
+     * é recriada — a mídia, o zoom e a posição se mantêm. Paisagem usa
+     * sensor (os dois lados); voltar ao retrato fixa o retrato.
+     */
+    @Override
+    public void toggleViewerOrientation() {
+        if (screen != Screen.VIEWER) return;
+        viewerLandscape = !viewerLandscape;
+        setRequestedOrientation(viewerLandscape
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        Immersive.apply(this);
+    }
+
+    /** Ao sair do visualizador, o app não fica preso na horizontal. */
+    private void resetOrientation() {
+        if (viewerLandscape) {
+            viewerLandscape = false;
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
     @Override
     public void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
@@ -204,6 +236,7 @@ public class MainActivity extends Activity implements Host {
 
     // ---------- navegação ----------
     private void showHome() {
+        resetOrientation();
         screen = Screen.HOME;
         currentFolder = null;
         swap(HomeScreen.create(this), true);
@@ -241,6 +274,13 @@ public class MainActivity extends Activity implements Host {
             if (child != menuButton) content.removeViewAt(i);
         }
         content.addView(view, 0, new FrameLayout.LayoutParams(-1, -1));
+        // Troca de tela elástica e discreta (spring iOS), sem custo
+        // por quadro depois da entrada.
+        view.setAlpha(0f);
+        view.setScaleX(0.985f);
+        view.setScaleY(0.985f);
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(Glass.spring()).start();
         // Visualizador de ponta a ponta; demais telas na área segura.
         content.setTag(screen != Screen.VIEWER);
         content.requestApplyInsets();
@@ -265,6 +305,10 @@ public class MainActivity extends Activity implements Host {
             color = 0xFFFFFFFF;
         }
         menuButton.setColorFilter(color);
+        // Bolha de vidro translúcida com especular e borda luminosa,
+        // tingida pelo tema (vidro escuro no AMOLED).
+        menuButton.setBackground(Glass.circle(this, ThemeEngine.colors(prefs), 0.55f));
+        Glass.elevate(menuButton, this, 10f);
     }
 
     /** Luminância percebida baixa demais para fundo preto. */
