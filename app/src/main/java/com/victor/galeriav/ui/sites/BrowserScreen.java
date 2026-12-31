@@ -113,6 +113,44 @@ public final class BrowserScreen {
     private boolean expectRestore;
     private int restoreGen;
 
+    private void pollStep() {
+        if (!reading || pollBusy || destroyed) {
+            return;
+        }
+        // Fora da tela (voltou p/ lista, trocou de página, app
+        // atrás): a leitura para sozinha em vez de avaliar JS
+        // escondida.
+        if (!web.isShown()) {
+            pauseReading(false);
+            return;
+        }
+        if (read.size() >= ImageCollector.MAX_READ_TOTAL) {
+            pauseReading(false);
+            host.toast("Limite de " + read.size() + " imagens lidas");
+            return;
+        }
+        pollBusy = true;
+        try {
+            web.evaluateJavascript(ImageCollector.JS, val -> {
+                pollBusy = false;
+                if (destroyed || host.activity().isFinishing()
+                        || host.activity().isDestroyed()) {
+                    return;
+                }
+                for (String u : ImageCollector.parse(val)) {
+                    if (read.size() >= ImageCollector.MAX_READ_TOTAL) {
+                        break;
+                    }
+                    read.add(u);
+                }
+                refreshReadUi();
+            });
+        } catch (Exception e) {
+            pollBusy = false;
+        }
+        handler.postDelayed(poll, 1800);
+    }
+
     private BrowserScreen(Host host, SiteItem site, Callback callback) {
         this.host = host;
         this.site = site;
@@ -218,43 +256,11 @@ public final class BrowserScreen {
         chipLp.bottomMargin = Ui.dp(ctx, 64);
         root.addView(chip, chipLp);
 
-        poll = () -> {
-            if (!reading || pollBusy || destroyed) {
-                return;
-            }
-            // Fora da tela (voltou p/ lista, trocou de página, app
-            // atrás): a leitura para sozinha em vez de avaliar JS
-            // escondida.
-            if (!web.isShown()) {
-                pauseReading(false);
-                return;
-            }
-            if (read.size() >= ImageCollector.MAX_READ_TOTAL) {
-                pauseReading(false);
-                host.toast("Limite de " + read.size() + " imagens lidas");
-                return;
-            }
-            pollBusy = true;
-            try {
-                web.evaluateJavascript(ImageCollector.JS, val -> {
-                    pollBusy = false;
-                    if (destroyed || host.activity().isFinishing()
-                            || host.activity().isDestroyed()) {
-                        return;
-                    }
-                    for (String u : ImageCollector.parse(val)) {
-                        if (read.size() >= ImageCollector.MAX_READ_TOTAL) {
-                            break;
-                        }
-                        read.add(u);
-                    }
-                    refreshReadUi();
-                });
-            } catch (Exception e) {
-                pollBusy = false;
-            }
-            handler.postDelayed(poll, 1800);
-        };
+        // Method reference em vez de lambda atribuída ao campo final:
+        // dentro da própria lambda, "poll" ainda é blank final não
+        // atribuído e o javac recusa ("might not have been
+        // initialized"). No método, a leitura do campo é normal.
+        poll = this::pollStep;
 
         installClients(ctx);
         installTouchAndScroll(ctx);
