@@ -29,6 +29,7 @@ import com.victor.galeriav.domain.FolderItem;
 import com.victor.galeriav.domain.MediaItem;
 import com.victor.galeriav.domain.ThumbShape;
 import com.victor.galeriav.media.ThumbLoader;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.windows.FloatingWindow;
 import com.victor.galeriav.ui.windows.MediaActions;
@@ -124,7 +125,8 @@ public final class FolderScreen {
     private static View header(State s) {
         LinearLayout header = new LinearLayout(s.ctx);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setBackgroundColor(s.colors.cardVeil);
+        header.setBackground(Glass.drawable(s.ctx, s.colors, 0f, 0.6f));
+        Glass.elevate(header, s.ctx, 6f);
         int pad = Ui.dp(s.ctx, 16f);
         header.setPadding(pad, Ui.dp(s.ctx, 12f), pad, Ui.dp(s.ctx, 10f));
 
@@ -461,6 +463,9 @@ public final class FolderScreen {
             cell.setBackground(Ui.rounded(s.colors.amoled ? s.colors.card
                     : ThemeEngine.mix(s.colors.bg, s.colors.accent, 0.35f), radiusDp, s.ctx));
             cell.setClipToOutline(radiusDp > 0f);
+            if (radiusDp > 0f) {
+                cell.setForeground(Glass.rim(s.ctx, s.colors, radiusDp));
+            }
 
             holder.image = new ImageView(s.ctx);
             holder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -469,8 +474,7 @@ public final class FolderScreen {
 
             // Selo de vídeo no accent4, canto superior direito.
             holder.badge = text(s, "▶", 13f, Color.WHITE, true);
-            holder.badge.setBackground(Ui.rounded(
-                    ThemeEngine.withAlpha(s.colors.accent4, 0.88f), 12f, s.ctx));
+            holder.badge.setBackground(Glass.drawable(s.ctx, s.colors, 999f, 0.7f));
             int bp = Ui.dp(s.ctx, 6f);
             holder.badge.setPadding(bp, Ui.dp(s.ctx, 2f), bp, Ui.dp(s.ctx, 2f));
             FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
@@ -519,7 +523,7 @@ public final class FolderScreen {
             row.setTag(holder);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackgroundColor(s.colors.cardVeil);
+            row.setBackground(Glass.drawable(s.ctx, s.colors, 20f, 0.45f));
             int pad = Ui.dp(s.ctx, 8f);
             row.setPadding(pad, pad, Ui.dp(s.ctx, 14f), pad);
 
@@ -539,8 +543,7 @@ public final class FolderScreen {
             thumbBox.addView(holder.image, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             holder.badge = text(s, "▶", 12f, Color.WHITE, true);
-            holder.badge.setBackground(Ui.rounded(
-                    ThemeEngine.withAlpha(s.colors.accent4, 0.88f), 10f, s.ctx));
+            holder.badge.setBackground(Glass.drawable(s.ctx, s.colors, 999f, 0.7f));
             int bp = Ui.dp(s.ctx, 5f);
             holder.badge.setPadding(bp, Ui.dp(s.ctx, 1f), bp, Ui.dp(s.ctx, 1f));
             FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
@@ -612,8 +615,7 @@ public final class FolderScreen {
             imageBox.addView(holder.image, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             holder.badge = text(s, "▶  Vídeo", 13f, Color.WHITE, true);
-            holder.badge.setBackground(Ui.rounded(
-                    ThemeEngine.withAlpha(s.colors.accent4, 0.88f), 14f, s.ctx));
+            holder.badge.setBackground(Glass.drawable(s.ctx, s.colors, 999f, 0.7f));
             int bp = Ui.dp(s.ctx, 10f);
             holder.badge.setPadding(bp, Ui.dp(s.ctx, 4f), bp, Ui.dp(s.ctx, 4f));
             FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
@@ -632,7 +634,7 @@ public final class FolderScreen {
 
             LinearLayout info = new LinearLayout(s.ctx);
             info.setOrientation(LinearLayout.VERTICAL);
-            info.setBackgroundColor(s.colors.cardVeil);
+            info.setBackground(Glass.drawable(s.ctx, s.colors, 0f, 0.45f));
             int pad = Ui.dp(s.ctx, 14f);
             info.setPadding(pad, Ui.dp(s.ctx, 10f), pad, Ui.dp(s.ctx, 12f));
 
