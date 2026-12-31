@@ -18,6 +18,7 @@ import android.widget.ImageView;
 import android.widget.Toast;
 
 import com.victor.galeriav.core.AppExecutors;
+import com.victor.galeriav.core.CrashLog;
 import com.victor.galeriav.core.Host;
 import com.victor.galeriav.core.Immersive;
 import com.victor.galeriav.core.Ui;
@@ -71,6 +72,7 @@ public class MainActivity extends Activity implements Host {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashLog.install(this);
         // Tela cheia imersiva no app inteiro (botões e gestos).
         Immersive.apply(this);
         FrameLayout root = new FrameLayout(this);
@@ -100,13 +102,23 @@ public class MainActivity extends Activity implements Host {
         setContentView(root);
         registerBackCallback();
 
-        background.reload(Prefs.get(this));
-        updateMenuTint();
-        AppExecutors.io().execute(() -> TrashManager.purgeExpired(this));
-        // Retomada automática: a primeira chamada relê a fila
-        // persistida e continua os downloads pendentes.
-        DownloadQueue.get(this);
-        showHome();
+        try { background.reload(Prefs.get(this)); }
+        catch (Throwable t) { CrashLog.record(t); }
+        try { updateMenuTint(); }
+        catch (Throwable t) { CrashLog.record(t); }
+        try { showHome(); }
+        catch (Throwable t) {
+            CrashLog.record(t);
+            showFallback();
+        }
+        // Trabalho de fundo só depois do primeiro frame e sempre
+        // protegido: lixeira/downloads nunca impedem o app de abrir.
+        root.post(() -> {
+            try { TrashManager.purgeExpired(this); }
+            catch (Throwable t) { CrashLog.record(t); }
+            try { DownloadQueue.get(this); }
+            catch (Throwable t) { CrashLog.record(t); }
+        });
         // Permissão de mídia: sem pedido direto na abertura. Quem
         // pede é a própria tela inicial (janela de confirmação +
         // toque), para não duplicar o fluxo nem disparar o diálogo
@@ -117,12 +129,17 @@ public class MainActivity extends Activity implements Host {
     protected void onResume() {
         super.onResume();
         Immersive.apply(this);
-        if (Prefs.get(this).parallax()) background.startSensor();
+        try {
+            if (background != null && Prefs.get(this).parallax()) {
+                background.startSensor();
+            }
+        } catch (Throwable t) { CrashLog.record(t); }
     }
 
     @Override
     protected void onPause() {
-        background.stopSensor();
+        try { if (background != null) background.stopSensor(); }
+        catch (Throwable ignored) { }
         super.onPause();
     }
 
@@ -138,6 +155,7 @@ public class MainActivity extends Activity implements Host {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         com.victor.galeriav.media.ThumbLoader.clearMemory();
+        com.victor.galeriav.media.PanoramaLoader.clearMemory();
     }
 
     // ---------- Host ----------
@@ -235,6 +253,19 @@ public class MainActivity extends Activity implements Host {
     }
 
     // ---------- navegação ----------
+    /** Tela mínima se a inicial falhar: app aberto, sem loop de crash. */
+    private void showFallback() {
+        android.widget.TextView tv = new android.widget.TextView(this);
+        tv.setText("O GaleriaV encontrou um problema ao abrir.\n\n"
+                + "Toque no botão de três traços para ver o último erro "
+                + "em Configurações > Sobre.");
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setTextSize(16f);
+        int pad = Ui.dp(this, 28);
+        tv.setPadding(pad, pad, pad, pad);
+        swap(tv, true);
+    }
+
     private void showHome() {
         resetOrientation();
         screen = Screen.HOME;
