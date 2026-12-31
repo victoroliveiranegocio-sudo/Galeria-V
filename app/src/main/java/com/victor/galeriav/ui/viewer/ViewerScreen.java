@@ -28,6 +28,7 @@ import com.victor.galeriav.data.TrashManager;
 import com.victor.galeriav.domain.MediaItem;
 import com.victor.galeriav.domain.TransitionStyle;
 import com.victor.galeriav.media.ThumbLoader;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.windows.FloatingWindow;
 import com.victor.galeriav.ui.windows.MediaActions;
@@ -125,16 +126,16 @@ public final class ViewerScreen {
         s.playBadge = text(s, "▶", 30f, Color.WHITE, true);
         s.playBadge.setGravity(Gravity.CENTER);
         Ui.applyTextShadow(s.playBadge, s.prefs.amoled());
-        s.playBadge.setBackground(Ui.rounded(
-                ThemeEngine.withAlpha(s.colors.accent4, 0.88f), 40f, s.ctx));
+        s.playBadge.setBackground(Glass.circle(s.ctx, s.colors, 0.75f));
+        Glass.elevate(s.playBadge, s.ctx, 8f);
         int badge = Ui.dp(s.ctx, 80f);
         s.root.addView(s.playBadge, new FrameLayout.LayoutParams(badge, badge, Gravity.CENTER));
 
         // Contador no topo, no accent3 da harmonia.
         s.counter = text(s, "", 13f, s.colors.accent3, true);
         Ui.applyTextShadow(s.counter, s.prefs.amoled());
-        s.counter.setBackground(Ui.rounded(
-                ThemeEngine.withAlpha(Color.BLACK, 0.4f), 14f, s.ctx));
+        s.counter.setBackground(Glass.drawable(s.ctx, s.colors, 999f, 0.6f));
+        Glass.elevate(s.counter, s.ctx, 6f);
         int cp = Ui.dp(s.ctx, 10f);
         s.counter.setPadding(cp, Ui.dp(s.ctx, 4f), cp, Ui.dp(s.ctx, 4f));
         FrameLayout.LayoutParams counterParams = new FrameLayout.LayoutParams(
@@ -146,7 +147,8 @@ public final class ViewerScreen {
         // Barra de informações inferior (toque mostra/oculta).
         s.infoBar = new LinearLayout(s.ctx);
         s.infoBar.setOrientation(LinearLayout.VERTICAL);
-        s.infoBar.setBackgroundColor(s.colors.cardVeil);
+        s.infoBar.setBackground(Glass.drawable(s.ctx, s.colors, Glass.CARD_RADIUS_DP, 0.7f));
+        Glass.elevate(s.infoBar, s.ctx, 10f);
         int pad = Ui.dp(s.ctx, 16f);
         s.infoBar.setPadding(pad, Ui.dp(s.ctx, 12f), pad, Ui.dp(s.ctx, 14f));
         s.infoName = text(s, "", 16f, s.prefs.fontColor(), true);
@@ -165,15 +167,15 @@ public final class ViewerScreen {
 
         // Ícone de girar a tela no canto inferior esquerdo, sobre a
         // barra de informações (que ganha respiro à esquerda para o
-        // texto não ficar atrás dele). Sem borda/tile: só o glifo com
-        // véu translúcido do tema, como o selo de reprodução.
+        // texto não ficar atrás dele), numa bolha de vidro Liquid
+        // Glass como o botão de três traços.
         s.rotateButton = text(s, "↻", 22f, Color.WHITE, true);
         s.rotateButton.setGravity(Gravity.CENTER);
         s.rotateButton.setContentDescription("Girar a tela");
         Ui.applyTextShadow(s.rotateButton, s.prefs.amoled());
-        s.rotateButton.setBackground(Ui.rounded(
-                ThemeEngine.withAlpha(Color.BLACK, 0.4f), 24f, s.ctx));
-        int rotateSize = Ui.dp(s.ctx, 48f);
+        s.rotateButton.setBackground(Glass.circle(s.ctx, s.colors, 0.6f));
+        Glass.elevate(s.rotateButton, s.ctx, 10f);
+        int rotateSize = Ui.dp(s.ctx, 54f);
         FrameLayout.LayoutParams rotateParams = new FrameLayout.LayoutParams(
                 rotateSize, rotateSize, Gravity.BOTTOM | Gravity.START);
         rotateParams.leftMargin = Ui.dp(s.ctx, 14f);
@@ -182,7 +184,8 @@ public final class ViewerScreen {
         // Toque nunca vira gesto de voltar/home no modo gestos.
         Immersive.excludeFromSystemGestures(s.rotateButton);
         s.rotateButton.setOnClickListener(v -> {
-            v.animate().rotationBy(90f).setDuration(220).start();
+            v.animate().rotationBy(90f).setDuration(340)
+                    .setInterpolator(Glass.spring()).start();
             s.host.toggleViewerOrientation();
         });
 
@@ -296,7 +299,7 @@ public final class ViewerScreen {
         int width = s.root.getWidth() > 0 ? s.root.getWidth()
                 : s.ctx.getResources().getDisplayMetrics().widthPixels;
         long outMs = 160;
-        long inMs = 200;
+        long inMs = 300;
 
         // Fase de saída da mídia atual.
         switch (style) {
@@ -338,12 +341,14 @@ public final class ViewerScreen {
             case FADE:
                 s.image.setAlpha(0f);
                 s.image.animate().alpha(1f).setDuration(inMs)
+                        .setInterpolator(Glass.spring())
                         .withEndAction(() -> s.animating = false).start();
                 break;
             case SLIDE:
                 s.image.setTranslationX(direction * width * 0.45f);
                 s.image.setAlpha(0.25f);
                 s.image.animate().translationX(0f).alpha(1f).setDuration(inMs)
+                        .setInterpolator(Glass.spring())
                         .withEndAction(() -> s.animating = false).start();
                 break;
             case ZOOM:
@@ -351,12 +356,14 @@ public final class ViewerScreen {
                 s.image.setScaleY(1.18f);
                 s.image.setAlpha(0f);
                 s.image.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(inMs)
+                        .setInterpolator(Glass.spring())
                         .withEndAction(() -> s.animating = false).start();
                 break;
             case FLIP:
                 s.image.setRotationY(direction * 88f);
                 s.image.setAlpha(0.3f);
                 s.image.animate().rotationY(0f).alpha(1f).setDuration(inMs)
+                        .setInterpolator(Glass.spring())
                         .withEndAction(() -> s.animating = false).start();
                 break;
             default:
@@ -371,7 +378,7 @@ public final class ViewerScreen {
             return;
         }
         s.image.animate().translationX(0f).translationY(0f).alpha(1f)
-                .setDuration(180).start();
+                .setDuration(260).setInterpolator(Glass.spring()).start();
         s.transX = 0f;
         s.transY = 0f;
     }
