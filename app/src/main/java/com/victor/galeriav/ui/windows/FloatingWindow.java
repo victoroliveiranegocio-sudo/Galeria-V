@@ -3,11 +3,13 @@ package com.victor.galeriav.ui.windows;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Outline;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.AbsListView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -18,14 +20,17 @@ import com.victor.galeriav.core.Immersive;
 import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.FontStore;
 import com.victor.galeriav.data.Prefs;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
 /**
- * Janela flutuante estilo DrawingV: véu translúcido sobre a tela, cartão
- * arredondado translúcido com sombra, entrada com fade + escala.
+ * Janela flutuante estilo DrawingV com vidro Liquid Glass (1.05):
+ * véu translúcido sobre a tela, cartão de vidro frosted (backdrop
+ * borrado uma única vez na abertura) com brilho especular, borda
+ * luminosa, cantos bem arredondados e entrada elástica (spring).
  * Toque fora do cartão (ou tecla voltar) fecha; janelas empilham, e
  * {@link #dismissTop(Activity)} fecha só a do topo.
  */
@@ -65,13 +70,25 @@ public final class FloatingWindow {
             return false;
         });
 
-        // Cartão translúcido arredondado com borda sutil e sombra projetada.
+        // Cartão de vidro: frosted com backdrop borrado em cache
+        // (uma vez, na abertura); sem captura, vidro translúcido.
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable cardBg = Ui.rounded(colors.cardVeil, 24f, ctx);
-        cardBg.setStroke(Ui.dp(ctx, 1f), ThemeEngine.withAlpha(colors.accent, 0.35f));
-        card.setBackground(cardBg);
-        card.setElevation(Ui.dp(ctx, 14f));
+        ViewGroup rootEarly = activity.findViewById(android.R.id.content);
+        Drawable frosted = Glass.frostedBackdrop(ctx, rootEarly, colors,
+                Glass.WINDOW_RADIUS_DP);
+        card.setBackground(frosted != null ? frosted
+                : Glass.drawable(ctx, colors, Glass.WINDOW_RADIUS_DP, 0.85f));
+        // Recorta backdrop e conteúdo nos cantos bem arredondados.
+        final float radiusPx = Ui.dp(ctx, Glass.WINDOW_RADIUS_DP);
+        card.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+        card.setClipToOutline(true);
+        Glass.elevate(card, ctx, 18f);
         card.setClickable(true); // consome o toque: não fecha ao tocar no cartão
         int pad = Ui.dp(ctx, 20f);
         card.setPadding(pad, Ui.dp(ctx, 16f), pad, Ui.dp(ctx, 16f));
@@ -114,13 +131,10 @@ public final class FloatingWindow {
         stack(activity).add(veil);
         veil.requestFocus();
 
-        // Entrada: véu em fade, cartão com fade + escala a partir de 0,92.
+        // Entrada: véu em fade, cartão elástico (spring) de 0,90.
         veil.setAlpha(0f);
         veil.animate().alpha(1f).setDuration(180).start();
-        card.setAlpha(0f);
-        card.setScaleX(0.92f);
-        card.setScaleY(0.92f);
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start();
+        Glass.springIn(card, 0.90f, 320);
     }
 
     /** Confirmação com duas ações em texto (sem botões): cancelar / confirmar. */
