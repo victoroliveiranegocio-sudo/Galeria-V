@@ -71,7 +71,7 @@ public final class MediaItem {
             if (semi >= 0) {
                 subtype = subtype.substring(0, semi);
             }
-            String friendly = friendlyFormat(subtype.trim());
+            String friendly = friendlyFormat(subtype.trim(), video);
             if (friendly != null) {
                 return friendly;
             }
@@ -90,7 +90,7 @@ public final class MediaItem {
         return video ? "VÍDEO" : "IMAGEM";
     }
 
-    private static String friendlyFormat(String subtype) {
+    private static String friendlyFormat(String subtype, boolean video) {
         switch (subtype) {
             case "jpeg":
             case "pjpeg":
@@ -126,14 +126,10 @@ public final class MediaItem {
             case "3gpp":
                 return "3GP";
             case "mpeg":
-                return videoOrImageMpeg();
+                return video ? "MPG" : "MPEG";
             default:
                 return null;
         }
-    }
-
-    private String videoOrImageMpeg() {
-        return video ? "MPG" : "MPEG";
     }
 
     public String sizeLabel() {
