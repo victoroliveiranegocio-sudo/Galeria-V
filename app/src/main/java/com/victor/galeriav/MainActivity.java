@@ -7,7 +7,9 @@ import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.window.OnBackInvokedCallback;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -16,6 +18,7 @@ import android.widget.Toast;
 
 import com.victor.galeriav.core.AppExecutors;
 import com.victor.galeriav.core.Host;
+import com.victor.galeriav.core.Immersive;
 import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.FontStore;
 import com.victor.galeriav.data.Prefs;
@@ -63,10 +66,16 @@ public class MainActivity extends Activity implements Host {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Tela cheia imersiva no app inteiro (botões e gestos).
+        Immersive.apply(this);
         FrameLayout root = new FrameLayout(this);
         background = new BackgroundView(this);
+        // Fundo de ponta a ponta, atrás das barras ocultas e do recorte.
         root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+        // Conteúdo interativo dentro da área segura dos insets: nunca
+        // atrás da barra de botões nem da área de gestos.
         content = new FrameLayout(this);
+        Immersive.applySafePadding(content, true, true, true, true);
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
 
         menuButton = new ImageView(this);
@@ -80,8 +89,11 @@ public class MainActivity extends Activity implements Host {
         int pad = Ui.dp(this, 12);
         menuButton.setPadding(pad, pad, pad, pad);
         menuButton.setOnClickListener(v -> openSettings());
-        root.addView(menuButton, lp);
+        // Dentro da área segura: acima da barra de botões/gestos.
+        content.addView(menuButton, lp);
+        Immersive.excludeFromSystemGestures(menuButton);
         setContentView(root);
+        registerBackCallback();
 
         background.reload(Prefs.get(this));
         updateMenuTint();
@@ -99,6 +111,7 @@ public class MainActivity extends Activity implements Host {
     @Override
     protected void onResume() {
         super.onResume();
+        Immersive.apply(this);
         if (Prefs.get(this).parallax()) background.startSensor();
     }
 
@@ -106,6 +119,14 @@ public class MainActivity extends Activity implements Host {
     protected void onPause() {
         background.stopSensor();
         super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Voltou de diálogo do sistema (permissão, seletor): restaura
+        // a tela cheia se as barras tiverem reaparecido.
+        if (hasFocus) Immersive.apply(this);
     }
 
     @Override
@@ -213,10 +234,20 @@ public class MainActivity extends Activity implements Host {
      * SETTINGS (já estamos nelas) e VIEWER (mídia em tela cheia).
      */
     private void swap(View view, boolean menuVisible) {
-        content.removeAllViews();
-        content.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        // Remove só a tela anterior; o botão único mora no mesmo
+        // contêiner seguro e não pode ser removido junto.
+        for (int i = content.getChildCount() - 1; i >= 0; i--) {
+            View child = content.getChildAt(i);
+            if (child != menuButton) content.removeViewAt(i);
+        }
+        content.addView(view, 0, new FrameLayout.LayoutParams(-1, -1));
+        // Visualizador de ponta a ponta; demais telas na área segura.
+        content.setTag(screen != Screen.VIEWER);
+        content.requestApplyInsets();
         menuButton.setVisibility(menuVisible ? View.VISIBLE : View.GONE);
         menuButton.bringToFront();
+        // Reaplica o imersivo a cada troca de tela: todas em tela cheia.
+        Immersive.apply(this);
     }
 
     /**
@@ -244,8 +275,14 @@ public class MainActivity extends Activity implements Host {
         return luminance < 0.40;
     }
 
-    @Override
-    public void onBackPressed() {
+    /**
+     * Voltar único para os dois modos do POCO: botão voltar e gesto de
+     * voltar das bordas (inclusive o callback preditivo do Android 13+)
+     * caem aqui e têm exatamente o mesmo comportamento — fecha a janela
+     * flutuante do topo, volta de configurações/pasta/visualizador e,
+     * na raiz, sai do app.
+     */
+    private void handleBack() {
         if (FloatingWindow.hasOpen(this)) {
             FloatingWindow.dismissTop(this);
             return;
@@ -261,7 +298,21 @@ public class MainActivity extends Activity implements Host {
                 showHome();
                 break;
             default:
-                super.onBackPressed();
+                finish();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    /** Registra o voltar preditivo (gesto) apontando para o mesmo caminho do botão. */
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            OnBackInvokedCallback callback = this::handleBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
         }
     }
 
