@@ -1020,7 +1020,8 @@ public final class TrashManager {
             @Override
             public void run() {
                 synchronized (LOCK) {
-                    purgeExpiredSync(app);
+                    try { purgeExpiredSync(app); }
+                    catch (Throwable ignored) { }
                 }
             }
         });
@@ -1034,6 +1035,7 @@ public final class TrashManager {
         }
         long now = System.currentTimeMillis();
         for (File dir : dirs) {
+          try {
             long reference;
             if (dir.isDirectory()) {
                 Entry entry = readEntry(dir);
@@ -1045,6 +1047,9 @@ public final class TrashManager {
             if (reference > 0 && now - reference > RETENTION_MS) {
                 deleteRecursively(dir);
             }
+          } catch (Throwable ignored) {
+            // Um item corrompido não bloqueia os demais nem o app.
+          }
         }
     }
 
@@ -1090,7 +1095,7 @@ public final class TrashManager {
         try {
             in = new FileInputStream(metaFile);
             p.load(in);
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             return null;
         } finally {
             if (in != null) {

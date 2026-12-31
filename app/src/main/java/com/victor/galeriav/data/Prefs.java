@@ -48,6 +48,21 @@ public final class Prefs {
         this.sp = (app != null ? app : context).getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
+    // Getters seguros: tipo trocado em backup/versão antiga vira
+    // padrão (e a chave é removida), nunca crash na abertura.
+    private String safeString(String key, String def) {
+        try { return sp.getString(key, def); }
+        catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }
+    }
+    private int safeInt(String key, int def) {
+        try { return sp.getInt(key, def); }
+        catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }
+    }
+    private boolean safeBoolean(String key, boolean def) {
+        try { return sp.getBoolean(key, def); }
+        catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }
+    }
+
     /** Instância única do processo. */
     public static Prefs get(Context context) {
         Prefs local = instance;
@@ -66,7 +81,7 @@ public final class Prefs {
     // --- Estilos de mostragem -------------------------------------------------
 
     public DisplayStyle folderStyle() {
-        return DisplayStyle.fromName(sp.getString(K_FOLDER_STYLE, null), DisplayStyle.PANORAMA);
+        return DisplayStyle.fromName(safeString(K_FOLDER_STYLE, null), DisplayStyle.PANORAMA);
     }
 
     public void setFolderStyle(DisplayStyle style) {
@@ -76,7 +91,7 @@ public final class Prefs {
     }
 
     public DisplayStyle mediaStyle() {
-        return DisplayStyle.fromName(sp.getString(K_MEDIA_STYLE, null), DisplayStyle.PINTEREST);
+        return DisplayStyle.fromName(safeString(K_MEDIA_STYLE, null), DisplayStyle.PINTEREST);
     }
 
     public void setMediaStyle(DisplayStyle style) {
@@ -86,7 +101,7 @@ public final class Prefs {
     }
 
     public ThumbShape thumbShape() {
-        return ThumbShape.fromName(sp.getString(K_THUMB_SHAPE, null), ThumbShape.SQUIRCLE);
+        return ThumbShape.fromName(safeString(K_THUMB_SHAPE, null), ThumbShape.SQUIRCLE);
     }
 
     public void setThumbShape(ThumbShape shape) {
@@ -98,7 +113,7 @@ public final class Prefs {
     // --- Tema -----------------------------------------------------------------
 
     public int baseColor() {
-        return sp.getInt(K_BASE_COLOR, DEFAULT_BASE_COLOR);
+        return safeInt(K_BASE_COLOR, DEFAULT_BASE_COLOR);
     }
 
     public void setBaseColor(int color) {
@@ -106,7 +121,7 @@ public final class Prefs {
     }
 
     public Harmony harmony() {
-        return Harmony.fromName(sp.getString(K_HARMONY, null), Harmony.ANALOGA);
+        return Harmony.fromName(safeString(K_HARMONY, null), Harmony.ANALOGA);
     }
 
     public void setHarmony(Harmony harmony) {
@@ -116,7 +131,7 @@ public final class Prefs {
     }
 
     public boolean amoled() {
-        return sp.getBoolean(K_AMOLED, false);
+        return safeBoolean(K_AMOLED, false);
     }
 
     public void setAmoled(boolean amoled) {
@@ -126,7 +141,7 @@ public final class Prefs {
     // --- Fonte ----------------------------------------------------------------
 
     public int fontColor() {
-        return sp.getInt(K_FONT_COLOR, DEFAULT_FONT_COLOR);
+        return safeInt(K_FONT_COLOR, DEFAULT_FONT_COLOR);
     }
 
     public void setFontColor(int color) {
@@ -135,7 +150,7 @@ public final class Prefs {
 
     /** Nome da fonte instalada (arquivo em files/fontes); "" = fonte padrão do sistema. */
     public String fontName() {
-        String name = sp.getString(K_FONT_NAME, "");
+        String name = safeString(K_FONT_NAME, "");
         return name == null ? "" : name;
     }
 
@@ -144,7 +159,7 @@ public final class Prefs {
     }
 
     public boolean fontFolderHintShown() {
-        return sp.getBoolean(K_FONT_HINT, false);
+        return safeBoolean(K_FONT_HINT, false);
     }
 
     public void setFontFolderHintShown(boolean shown) {
@@ -155,7 +170,7 @@ public final class Prefs {
 
     /** Caminho da imagem de fundo copiada para o app; "" = sem imagem (gradiente). */
     public String backgroundPath() {
-        String path = sp.getString(K_BG_PATH, "");
+        String path = safeString(K_BG_PATH, "");
         return path == null ? "" : path;
     }
 
@@ -165,7 +180,7 @@ public final class Prefs {
 
     /** Intensidade do desfoque do fundo, sempre entre 0 e 50. */
     public int backgroundBlur() {
-        return clampBlur(sp.getInt(K_BG_BLUR, DEFAULT_BG_BLUR));
+        return clampBlur(safeInt(K_BG_BLUR, DEFAULT_BG_BLUR));
     }
 
     public void setBackgroundBlur(int blur) {
@@ -177,7 +192,7 @@ public final class Prefs {
     }
 
     public boolean parallax() {
-        return sp.getBoolean(K_PARALLAX, true);
+        return safeBoolean(K_PARALLAX, true);
     }
 
     public void setParallax(boolean parallax) {
@@ -187,7 +202,7 @@ public final class Prefs {
     // --- Comportamento --------------------------------------------------------
 
     public boolean trashEnabled() {
-        return sp.getBoolean(K_TRASH, true);
+        return safeBoolean(K_TRASH, true);
     }
 
     public void setTrashEnabled(boolean enabled) {
@@ -198,19 +213,19 @@ public final class Prefs {
 
     /** Pacote do app de edição escolhido uma única vez; "" = perguntar. */
     public String editorPackage() {
-        String pkg = sp.getString(K_EDITOR_PACKAGE, "");
+        String pkg = safeString(K_EDITOR_PACKAGE, "");
         return pkg == null ? "" : pkg;
     }
 
     /** Componente (activity) do app de edição escolhido; "" = perguntar. */
     public String editorClass() {
-        String cls = sp.getString(K_EDITOR_CLASS, "");
+        String cls = safeString(K_EDITOR_CLASS, "");
         return cls == null ? "" : cls;
     }
 
     /** Nome exibível do app de edição escolhido, guardado junto. */
     public String editorLabel() {
-        String label = sp.getString(K_EDITOR_LABEL, "");
+        String label = safeString(K_EDITOR_LABEL, "");
         return label == null ? "" : label;
     }
 
@@ -229,7 +244,7 @@ public final class Prefs {
     }
 
     public TransitionStyle transition() {
-        return TransitionStyle.fromName(sp.getString(K_TRANSITION, null), TransitionStyle.FADE);
+        return TransitionStyle.fromName(safeString(K_TRANSITION, null), TransitionStyle.FADE);
     }
 
     public void setTransition(TransitionStyle transition) {

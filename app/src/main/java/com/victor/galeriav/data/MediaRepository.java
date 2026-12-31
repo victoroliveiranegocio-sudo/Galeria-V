@@ -247,7 +247,7 @@ public final class MediaRepository {
                 T result = null;
                 try {
                     result = work.run(app);
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     Log.w(TAG, "Falha ao consultar o MediaStore", e);
                 }
                 deliver(callback, result);

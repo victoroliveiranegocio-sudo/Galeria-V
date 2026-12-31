@@ -51,6 +51,8 @@ public final class FontStore {
     /** Cache por nome instalado, para a UI consultar sem tocar o disco. */
     private static final Map<String, Typeface> CACHE_BY_NAME = new ConcurrentHashMap<>();
     /** Nomes que já falharam ao carregar, para a UI não reagendar sem parar. */
+    private static final Set<String> PRELOADING =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final Set<String> MISSING =
             Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
@@ -404,7 +406,7 @@ public final class FontStore {
             CACHE_BY_NAME.put(file.getName(), cached);
             return cached;
         }
-        if (!looksLikeFont(file)) {
+        if (file.length() > 32L * 1024L * 1024L || !looksLikeFont(file)) {
             MISSING.add(base);
             return null;
         }
@@ -419,7 +421,7 @@ public final class FontStore {
             CACHE_BY_NAME.put(base, tf);
             CACHE_BY_NAME.put(file.getName(), tf);
             return tf;
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             MISSING.add(base);
             Log.w(TAG, "Fonte ilegível: " + file.getName(), e);
             return null;
@@ -446,10 +448,13 @@ public final class FontStore {
         }
         final Context app = context.getApplicationContext() != null
                 ? context.getApplicationContext() : context;
+        if (!PRELOADING.add(sanitizeFileName(name.trim()))) return;
         AppExecutors.io().execute(new Runnable() {
             @Override
             public void run() {
-                typeface(app, name);
+                try { typeface(app, name); }
+                catch (Throwable ignored) { }
+                finally { PRELOADING.remove(sanitizeFileName(name.trim())); }
             }
         });
     }
