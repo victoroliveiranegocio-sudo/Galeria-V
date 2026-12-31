@@ -3,7 +3,10 @@ package com.victor.galeriav.core;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class AppExecutors {
 
-    private static final ExecutorService IO = Executors.newFixedThreadPool(4, new ThreadFactory() {
+    private static final ExecutorService IO = new SafeExecutor(Executors.newFixedThreadPool(4, new ThreadFactory() {
         private final AtomicInteger seq = new AtomicInteger(1);
 
         @Override
@@ -24,7 +27,25 @@ public final class AppExecutors {
             t.setDaemon(true);
             return t;
         }
-    });
+    }));
+
+    /** Executor que nunca deixa exceção de fundo derrubar o processo. */
+    private static final class SafeExecutor extends AbstractExecutorService {
+        private final ExecutorService delegate;
+        SafeExecutor(ExecutorService delegate) { this.delegate = delegate; }
+        @Override public void execute(Runnable command) {
+            delegate.execute(() -> {
+                try { command.run(); }
+                catch (Throwable t) { CrashLog.record(t); }
+            });
+        }
+        @Override public void shutdown() { delegate.shutdown(); }
+        @Override public List<Runnable> shutdownNow() { return delegate.shutdownNow(); }
+        @Override public boolean isShutdown() { return delegate.isShutdown(); }
+        @Override public boolean isTerminated() { return delegate.isTerminated(); }
+        @Override public boolean awaitTermination(long timeout, TimeUnit unit)
+                throws InterruptedException { return delegate.awaitTermination(timeout, unit); }
+    }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -44,7 +65,10 @@ public final class AppExecutors {
     /** Enfileira a tarefa na thread principal. */
     public static void post(Runnable r) {
         if (r != null) {
-            MAIN.post(r);
+            MAIN.post(() -> {
+                try { r.run(); }
+                catch (Throwable t) { CrashLog.record(t); }
+            });
         }
     }
 }

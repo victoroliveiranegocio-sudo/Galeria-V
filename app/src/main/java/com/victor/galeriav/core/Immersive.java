@@ -38,6 +38,11 @@ public final class Immersive {
      * podem voltar, e reaplicar restaura a tela cheia sem piscar layout.
      */
     public static void apply(Activity activity) {
+        try { applyInternal(activity); }
+        catch (Throwable t) { CrashLog.record(t); }
+    }
+
+    private static void applyInternal(Activity activity) {
         if (activity == null) return;
         Window window = activity.getWindow();
         if (window == null) return;
