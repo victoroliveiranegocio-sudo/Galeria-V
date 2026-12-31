@@ -9,7 +9,7 @@ camadas. Validação visual final só no POCO do Victor.
 
 - Trava verde antes de qualquer entrega: `bash tools/verificar.sh`.
 - Versão em `tools/versao.txt` (`<versionCode> <versionName>`); bump a
-  cada lote. Lote 2 = `3 1.02`. Lote 3 = `4 1.03`.
+  cada lote. Lote 2 = `3 1.02`. Lote 3 = `4 1.03`. Lote 4 = `5 1.04`. Lote 5 = `6 1.05`.
 - APK pelo CI (`.github/workflows/build-apk.yml`); compilação local só
   com SDK Android 34 (`tools/build-ci.sh`).
 - Ícones launcher e botão de três traços são binários: viajam em
@@ -72,3 +72,61 @@ gesto no POCO M6 Pro 4G (HyperOS).
   segura sobre a barra de botões e sobre a área de gestos, gesto de
   voltar sem conflito com swipe do visualizador/rolagem/leitura de
   sites, e o botão de três traços tocável nos dois modos.
+
+## Lote 4 — 1.04: editar em outro app, compartilhar e girar a tela
+
+Pedido do Victor, ao finalizar o lote anterior:
+
+- **Editar em outro app** na janela flutuante do clique e segurar
+  (pasta e visualizador, só imagem): na primeira vez o seletor de apps
+  que editam imagem aparece em janela flutuante e a escolha, feita com
+  um toque, fica salva; nas próximas abre direto no app escolhido.
+  Tópico novo **App de edição** nas configurações para trocar o app ou
+  voltar a perguntar. App desinstalado/desativado ou que não aceita o
+  tipo limpa a escolha e o seletor volta. URI content:// com permissão
+  temporária de leitura e escrita (ClipData + concessão ao pacote),
+  nunca caminho cru.
+- **Compartilhar** na mesma janela: seletor do Android para qualquer
+  app que aceite compartilhamento, com URI e tipo corretos — imagem ou
+  vídeo.
+- **Girar a tela** no visualizador: ícone no canto inferior esquerdo,
+  dentro da área segura e excluído dos gestos do sistema, alternando
+  retrato/paisagem (sensor nos dois lados) sem recriar a tela; ao sair
+  do visualizador a orientação volta ao normal, sem prender o app na
+  horizontal. Não briga com o botão único de três traços (canto
+  inferior direito, oculto no visualizador) nem com botões/gestos.
+- Visibilidade de pacotes no manifesto (`<queries>` EDIT/SEND
+  image/* e SEND video/*) para enxergar editores e destinos.
+- Só o POCO confirma: seletor com os editores reais dele, edição
+  salvando por cima, compartilhamento para os apps dele, e o giro
+  retrato/paisagem nos dois modos de navegação.
+
+## Lote 5 — 1.05: visual Pinterest + iOS (Liquid Glass)
+
+Amostras aprovadas pelo Victor (masonry + vidro, pastas panorama de
+vidro, janela flutuante de vidro com girar no canto inferior
+esquerdo) aplicadas ao app inteiro, sem regredir funções:
+
+- Estrutura Pinterest mantida: masonry de miniaturas justas com
+  alturas variadas, pastas panorama/horizontal e demais mostragens,
+  tela única e botão único de três traços.
+- Vidro translúcido tingido pelo tema, brilho especular suave vindo
+  do topo, borda luminosa fina, cantos bem arredondados e sombras
+  difusas: janelas flutuantes, botão de três traços (bolha de
+  vidro), ícone de girar, contador e barra do visualizador, cartões
+  de pastas (aro de vidro sobre a capa), superfícies de
+  configurações e de sites, barra e chip do navegador.
+- Frosted de verdade nas janelas flutuantes: retrato da tela
+  reduzido a 1/8 e borrado uma única vez na abertura, guardado como
+  fundo do cartão. Superfícies que rolam usam vidro translúcido sem
+  blur por quadro, para a rolagem não travar no POCO (performance é
+  prioridade). Sem captura possível, cai para o vidro translúcido.
+- Animações elásticas (spring): entrada das janelas, troca de tela,
+  entrada de mídia no visualizador, páginas de configurações e o
+  giro do ícone de girar. Tela cheia imersiva, botões e gestos do
+  POCO M6 Pro 4G preservados.
+- Temas por cor/harmonias tingem o vidro; no AMOLED, vidro escuro
+  sobre preto puro, sem tingimento.
+- Só o POCO confirma: sensação do vidro sobre as fotos dele,
+  fluidez das grades com o aro especular, abertura das janelas
+  frosted e as animações elásticas nos dois modos de navegação.
