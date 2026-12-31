@@ -30,6 +30,7 @@ import com.victor.galeriav.domain.TransitionStyle;
 import com.victor.galeriav.media.ThumbLoader;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.windows.FloatingWindow;
+import com.victor.galeriav.ui.windows.MediaActions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,9 +39,12 @@ import java.util.List;
  * Visualizador em tela cheia: arrastar/swipe troca de mídia com a transição
  * escolhida nas preferências, pinch faz zoom básico (arrastar move a imagem
  * ampliada, toque duplo alterna o zoom), toque mostra/oculta as informações
- * e toque longo abre opções (informações, excluir para a lixeira).
- * Vídeo mostra miniatura grande com selo de reprodução; tocar abre o
- * player do sistema. Sem botões.
+ * e toque longo abre opções (compartilhar, editar em outro app,
+ * informações, excluir para a lixeira). Vídeo mostra miniatura grande
+ * com selo de reprodução; tocar abre o player do sistema. O único
+ * controle é o ícone de girar a tela no canto inferior esquerdo
+ * (retrato/paisagem), sem brigar com o botão único de três traços,
+ * que fica oculto aqui e mora no canto inferior direito.
  */
 public final class ViewerScreen {
 
@@ -62,6 +66,7 @@ public final class ViewerScreen {
         TextView infoName;
         TextView infoDetail;
         TextView counter;
+        TextView rotateButton;
         boolean infoVisible = true;
         boolean animating;
         int loadToken;
@@ -158,6 +163,29 @@ public final class ViewerScreen {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
 
+        // Ícone de girar a tela no canto inferior esquerdo, sobre a
+        // barra de informações (que ganha respiro à esquerda para o
+        // texto não ficar atrás dele). Sem borda/tile: só o glifo com
+        // véu translúcido do tema, como o selo de reprodução.
+        s.rotateButton = text(s, "↻", 22f, Color.WHITE, true);
+        s.rotateButton.setGravity(Gravity.CENTER);
+        s.rotateButton.setContentDescription("Girar a tela");
+        Ui.applyTextShadow(s.rotateButton, s.prefs.amoled());
+        s.rotateButton.setBackground(Ui.rounded(
+                ThemeEngine.withAlpha(Color.BLACK, 0.4f), 24f, s.ctx));
+        int rotateSize = Ui.dp(s.ctx, 48f);
+        FrameLayout.LayoutParams rotateParams = new FrameLayout.LayoutParams(
+                rotateSize, rotateSize, Gravity.BOTTOM | Gravity.START);
+        rotateParams.leftMargin = Ui.dp(s.ctx, 14f);
+        rotateParams.bottomMargin = Ui.dp(s.ctx, 14f);
+        s.root.addView(s.rotateButton, rotateParams);
+        // Toque nunca vira gesto de voltar/home no modo gestos.
+        Immersive.excludeFromSystemGestures(s.rotateButton);
+        s.rotateButton.setOnClickListener(v -> {
+            v.animate().rotationBy(90f).setDuration(220).start();
+            s.host.toggleViewerOrientation();
+        });
+
         // Foto de ponta a ponta; contador e barra de informações
         // respeitam a área segura (barra de botões e gestos do POCO).
         final int counterBase = Ui.dp(s.ctx, 14f);
@@ -168,8 +196,15 @@ public final class ViewerScreen {
                     (FrameLayout.LayoutParams) s.counter.getLayoutParams();
             cp2.topMargin = counterBase + safe[1];
             s.counter.setLayoutParams(cp2);
-            s.infoBar.setPadding(pad + safe[0], Ui.dp(s.ctx, 12f),
+            // Respiro à esquerda para o ícone de girar a tela.
+            s.infoBar.setPadding(pad + safe[0] + Ui.dp(s.ctx, 56f),
+                    Ui.dp(s.ctx, 12f),
                     pad + safe[2], infoBase + safe[3]);
+            FrameLayout.LayoutParams rp =
+                    (FrameLayout.LayoutParams) s.rotateButton.getLayoutParams();
+            rp.leftMargin = Ui.dp(s.ctx, 14f) + safe[0];
+            rp.bottomMargin = Ui.dp(s.ctx, 14f) + safe[3];
+            s.rotateButton.setLayoutParams(rp);
             return insets;
         });
         s.root.requestApplyInsets();
@@ -555,6 +590,22 @@ public final class ViewerScreen {
     private static void showOptions(State s, MediaItem item) {
         LinearLayout content = new LinearLayout(s.ctx);
         content.setOrientation(LinearLayout.VERTICAL);
+
+        TextView share = optionRow(s, "Compartilhar", s.prefs.fontColor());
+        share.setOnClickListener(v -> {
+            FloatingWindow.dismissTop(s.host.activity());
+            MediaActions.share(s.host, item);
+        });
+        content.addView(share);
+
+        if (!item.isVideo()) {
+            TextView edit = optionRow(s, "Editar em outro app", s.prefs.fontColor());
+            edit.setOnClickListener(v -> {
+                FloatingWindow.dismissTop(s.host.activity());
+                MediaActions.edit(s.host, item);
+            });
+            content.addView(edit);
+        }
 
         TextView info = optionRow(s, "Informações", s.prefs.fontColor());
         info.setOnClickListener(v -> {
