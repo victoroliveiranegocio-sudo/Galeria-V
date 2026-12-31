@@ -20,6 +20,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.victor.galeriav.core.Host;
+import com.victor.galeriav.core.Immersive;
 import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.FontStore;
 import com.victor.galeriav.data.Prefs;
@@ -156,6 +157,22 @@ public final class ViewerScreen {
         s.root.addView(s.infoBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
+
+        // Foto de ponta a ponta; contador e barra de informações
+        // respeitam a área segura (barra de botões e gestos do POCO).
+        final int counterBase = Ui.dp(s.ctx, 14f);
+        final int infoBase = Ui.dp(s.ctx, 14f);
+        s.root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int[] safe = Immersive.safeInsets(insets);
+            FrameLayout.LayoutParams cp2 =
+                    (FrameLayout.LayoutParams) s.counter.getLayoutParams();
+            cp2.topMargin = counterBase + safe[1];
+            s.counter.setLayoutParams(cp2);
+            s.infoBar.setPadding(pad + safe[0], Ui.dp(s.ctx, 12f),
+                    pad + safe[2], infoBase + safe[3]);
+            return insets;
+        });
+        s.root.requestApplyInsets();
 
         setupGestures(s);
         if (s.items.isEmpty()) {
