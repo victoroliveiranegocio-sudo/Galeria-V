@@ -31,6 +31,7 @@ import com.victor.galeriav.domain.ThumbShape;
 import com.victor.galeriav.media.ThumbLoader;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.windows.FloatingWindow;
+import com.victor.galeriav.ui.windows.MediaActions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,8 @@ import java.util.List;
 /**
  * Tela da pasta: mídias em todos os estilos de exibição, miniaturas justas
  * (no máximo 2dp). Toque abre o visualizador; toque longo abre janela
- * flutuante com informações e exclusão (lixeira conforme as preferências).
+ * flutuante com compartilhar, editar em outro app, informações e
+ * exclusão (lixeira conforme as preferências).
  * Sem botões: o único botão do app fica no MainActivity.
  */
 public final class FolderScreen {
@@ -745,7 +747,7 @@ public final class FolderScreen {
     }
 
     // ------------------------------------------------------------------
-    // Opções (toque longo): informações e excluir
+    // Opções (toque longo): compartilhar, editar, informações e excluir
     // ------------------------------------------------------------------
 
     private static void showOptions(State s, MediaItem item) {
@@ -758,6 +760,22 @@ public final class FolderScreen {
             showInfo(s, item);
         });
         content.addView(info);
+
+        TextView share = optionRow(s, "Compartilhar", s.prefs.fontColor());
+        share.setOnClickListener(v -> {
+            FloatingWindow.dismissTop(s.host.activity());
+            MediaActions.share(s.host, item);
+        });
+        content.addView(share);
+
+        if (!item.isVideo()) {
+            TextView edit = optionRow(s, "Editar em outro app", s.prefs.fontColor());
+            edit.setOnClickListener(v -> {
+                FloatingWindow.dismissTop(s.host.activity());
+                MediaActions.edit(s.host, item);
+            });
+            content.addView(edit);
+        }
 
         TextView open = optionRow(s, item.isVideo() ? "Assistir ao vídeo" : "Abrir",
                 s.prefs.fontColor());
