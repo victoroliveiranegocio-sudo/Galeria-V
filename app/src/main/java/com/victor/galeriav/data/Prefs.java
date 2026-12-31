@@ -1,0 +1,203 @@
+package com.victor.galeriav.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.victor.galeriav.domain.DisplayStyle;
+import com.victor.galeriav.domain.Harmony;
+import com.victor.galeriav.domain.ThumbShape;
+import com.victor.galeriav.domain.TransitionStyle;
+
+/**
+ * Preferências persistentes do GaleriaV (SharedPreferences).
+ * Escritas usam apply() (assíncrono), então podem ser chamadas da UI.
+ */
+public final class Prefs {
+
+    private static final String FILE = "galeriav_prefs";
+
+    private static final String K_FOLDER_STYLE = "folder_style";
+    private static final String K_MEDIA_STYLE = "media_style";
+    private static final String K_THUMB_SHAPE = "thumb_shape";
+    private static final String K_BASE_COLOR = "base_color";
+    private static final String K_HARMONY = "harmony";
+    private static final String K_AMOLED = "amoled";
+    private static final String K_FONT_COLOR = "font_color";
+    private static final String K_FONT_NAME = "font_name";
+    private static final String K_BG_PATH = "background_path";
+    private static final String K_BG_BLUR = "background_blur";
+    private static final String K_PARALLAX = "parallax";
+    private static final String K_TRASH = "trash_enabled";
+    private static final String K_TRANSITION = "transition";
+    private static final String K_FONT_HINT = "font_folder_hint_shown";
+
+    /** Cor base padrão do tema: um verde-azulado (teal). */
+    public static final int DEFAULT_BASE_COLOR = 0xFF0E7C86;
+    public static final int DEFAULT_FONT_COLOR = 0xFFFFFFFF;
+    public static final int DEFAULT_BG_BLUR = 18;
+
+    private static volatile Prefs instance;
+
+    private final SharedPreferences sp;
+
+    public Prefs(Context context) {
+        Context app = context.getApplicationContext();
+        this.sp = (app != null ? app : context).getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    /** Instância única do processo. */
+    public static Prefs get(Context context) {
+        Prefs local = instance;
+        if (local == null) {
+            synchronized (Prefs.class) {
+                local = instance;
+                if (local == null) {
+                    local = new Prefs(context);
+                    instance = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    // --- Estilos de mostragem -------------------------------------------------
+
+    public DisplayStyle folderStyle() {
+        return DisplayStyle.fromName(sp.getString(K_FOLDER_STYLE, null), DisplayStyle.PANORAMA);
+    }
+
+    public void setFolderStyle(DisplayStyle style) {
+        if (style != null) {
+            sp.edit().putString(K_FOLDER_STYLE, style.name()).apply();
+        }
+    }
+
+    public DisplayStyle mediaStyle() {
+        return DisplayStyle.fromName(sp.getString(K_MEDIA_STYLE, null), DisplayStyle.PINTEREST);
+    }
+
+    public void setMediaStyle(DisplayStyle style) {
+        if (style != null) {
+            sp.edit().putString(K_MEDIA_STYLE, style.name()).apply();
+        }
+    }
+
+    public ThumbShape thumbShape() {
+        return ThumbShape.fromName(sp.getString(K_THUMB_SHAPE, null), ThumbShape.SQUIRCLE);
+    }
+
+    public void setThumbShape(ThumbShape shape) {
+        if (shape != null) {
+            sp.edit().putString(K_THUMB_SHAPE, shape.name()).apply();
+        }
+    }
+
+    // --- Tema -----------------------------------------------------------------
+
+    public int baseColor() {
+        return sp.getInt(K_BASE_COLOR, DEFAULT_BASE_COLOR);
+    }
+
+    public void setBaseColor(int color) {
+        sp.edit().putInt(K_BASE_COLOR, color).apply();
+    }
+
+    public Harmony harmony() {
+        return Harmony.fromName(sp.getString(K_HARMONY, null), Harmony.ANALOGA);
+    }
+
+    public void setHarmony(Harmony harmony) {
+        if (harmony != null) {
+            sp.edit().putString(K_HARMONY, harmony.name()).apply();
+        }
+    }
+
+    public boolean amoled() {
+        return sp.getBoolean(K_AMOLED, false);
+    }
+
+    public void setAmoled(boolean amoled) {
+        sp.edit().putBoolean(K_AMOLED, amoled).apply();
+    }
+
+    // --- Fonte ----------------------------------------------------------------
+
+    public int fontColor() {
+        return sp.getInt(K_FONT_COLOR, DEFAULT_FONT_COLOR);
+    }
+
+    public void setFontColor(int color) {
+        sp.edit().putInt(K_FONT_COLOR, color).apply();
+    }
+
+    /** Nome da fonte instalada (arquivo em files/fontes); "" = fonte padrão do sistema. */
+    public String fontName() {
+        String name = sp.getString(K_FONT_NAME, "");
+        return name == null ? "" : name;
+    }
+
+    public void setFontName(String name) {
+        sp.edit().putString(K_FONT_NAME, name == null ? "" : name).apply();
+    }
+
+    public boolean fontFolderHintShown() {
+        return sp.getBoolean(K_FONT_HINT, false);
+    }
+
+    public void setFontFolderHintShown(boolean shown) {
+        sp.edit().putBoolean(K_FONT_HINT, shown).apply();
+    }
+
+    // --- Fundo ----------------------------------------------------------------
+
+    /** Caminho da imagem de fundo copiada para o app; "" = sem imagem (gradiente). */
+    public String backgroundPath() {
+        String path = sp.getString(K_BG_PATH, "");
+        return path == null ? "" : path;
+    }
+
+    public void setBackgroundPath(String path) {
+        sp.edit().putString(K_BG_PATH, path == null ? "" : path).apply();
+    }
+
+    /** Intensidade do desfoque do fundo, sempre entre 0 e 50. */
+    public int backgroundBlur() {
+        return clampBlur(sp.getInt(K_BG_BLUR, DEFAULT_BG_BLUR));
+    }
+
+    public void setBackgroundBlur(int blur) {
+        sp.edit().putInt(K_BG_BLUR, clampBlur(blur)).apply();
+    }
+
+    private static int clampBlur(int blur) {
+        return Math.max(0, Math.min(50, blur));
+    }
+
+    public boolean parallax() {
+        return sp.getBoolean(K_PARALLAX, true);
+    }
+
+    public void setParallax(boolean parallax) {
+        sp.edit().putBoolean(K_PARALLAX, parallax).apply();
+    }
+
+    // --- Comportamento --------------------------------------------------------
+
+    public boolean trashEnabled() {
+        return sp.getBoolean(K_TRASH, true);
+    }
+
+    public void setTrashEnabled(boolean enabled) {
+        sp.edit().putBoolean(K_TRASH, enabled).apply();
+    }
+
+    public TransitionStyle transition() {
+        return TransitionStyle.fromName(sp.getString(K_TRANSITION, null), TransitionStyle.FADE);
+    }
+
+    public void setTransition(TransitionStyle transition) {
+        if (transition != null) {
+            sp.edit().putString(K_TRANSITION, transition.name()).apply();
+        }
+    }
+}
