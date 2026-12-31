@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.victor.galeriav.core.Immersive;
 import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.FontStore;
 import com.victor.galeriav.data.Prefs;
@@ -48,6 +49,9 @@ public final class FloatingWindow {
 
         // Véu que cobre a tela inteira e captura o toque fora do cartão.
         FrameLayout veil = new FrameLayout(ctx);
+        // Véu de ponta a ponta, cartão dentro da área segura dos
+        // insets (botões e gestos), mesmo em tela cheia imersiva.
+        Immersive.applySafePadding(veil, true, true, true, true);
         veil.setBackgroundColor(colors.veil);
         veil.setClickable(true);
         veil.setFocusable(true);
