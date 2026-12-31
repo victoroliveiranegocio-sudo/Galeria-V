@@ -67,7 +67,7 @@ public final class HomeScreen {
     }
 
     /** Teto de células vivas por coluna do masonry (ver pruneMasonry). */
-    private static final int MAX_CELLS_PER_COLUMN = 120;
+    private static final int MAX_CELLS_PER_COLUMN = 48;
 
     /** Peças reutilizáveis de uma célula reciclada. */
     private static final class Holder {
@@ -82,7 +82,8 @@ public final class HomeScreen {
         s.ctx = host.activity();
         s.prefs = Prefs.get(s.ctx);
         s.colors = ThemeEngine.colors(s.prefs);
-        s.font = FontStore.typeface(s.ctx, s.prefs.fontName());
+        s.font = FontStore.cachedTypeface(s.prefs.fontName());
+        if (s.font == null) FontStore.preload(s.ctx, s.prefs.fontName());
         s.scope = ThumbLoader.newScope();
         s.root = new FrameLayout(s.ctx);
         // Ao sair da tela, cancela decodificações pendentes dela (a tela
@@ -285,17 +286,17 @@ public final class HomeScreen {
         int screenW = s.ctx.getResources().getDisplayMetrics().widthPixels;
         s.columnWidth = screenW / 2;
         s.nextIndex = 0;
-        addMasonryBatch(s, 24);
+        addMasonryBatch(s, 10);
         // Se o primeiro lote não enche a tela, completa até encher.
         int screenH = s.ctx.getResources().getDisplayMetrics().heightPixels;
         while (s.nextIndex < s.folders.size()
                 && Math.min(s.columnHeights[0], s.columnHeights[1]) < screenH) {
-            addMasonryBatch(s, 12);
+            addMasonryBatch(s, 6);
         }
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
             View child = scroll.getChildAt(0);
             if (child != null && y + scroll.getHeight() >= child.getHeight() - scroll.getHeight()) {
-                addMasonryBatch(s, 24);
+                addMasonryBatch(s, 12);
             }
         });
         return scroll;
