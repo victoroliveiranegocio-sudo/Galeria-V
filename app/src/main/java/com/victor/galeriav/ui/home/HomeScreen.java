@@ -29,6 +29,7 @@ import com.victor.galeriav.domain.FolderItem;
 import com.victor.galeriav.domain.ThumbShape;
 import com.victor.galeriav.media.PanoramaLoader;
 import com.victor.galeriav.media.ThumbLoader;
+import com.victor.galeriav.theme.Glass;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.windows.FloatingWindow;
 
@@ -385,7 +386,7 @@ public final class HomeScreen {
     /** Raio (dp) do fundo da célula casando com o recorte do formato. */
     private static float shapeRadiusDp(State s, int w, int h) {
         ThumbShape shape = s.prefs.thumbShape();
-        float fraction = shape == ThumbShape.PINTEREST ? 0.075f
+        float fraction = shape == ThumbShape.PINTEREST ? 0.09f
                 : shape == ThumbShape.FEED ? 0.045f : 0f;
         if (fraction == 0f) {
             return 0f;
@@ -439,6 +440,11 @@ public final class HomeScreen {
             cell.setBackground(Ui.rounded(s.colors.amoled ? s.colors.card
                     : ThemeEngine.mix(s.colors.bg, s.colors.accent, 0.35f), radiusDp, s.ctx));
             cell.setClipToOutline(radiusDp > 0f);
+            // Aro de vidro sobre a capa panorama/masonry: fio de luz
+            // especular e borda luminosa, sem véu sobre a foto.
+            if (radiusDp > 0f) {
+                cell.setForeground(Glass.rim(s.ctx, s.colors, radiusDp));
+            }
 
             holder.image = new ImageView(s.ctx);
             holder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -573,7 +579,7 @@ public final class HomeScreen {
             row.setTag(holder);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackgroundColor(s.colors.cardVeil);
+            row.setBackground(Glass.drawable(s.ctx, s.colors, 20f, 0.45f));
             int pad = Ui.dp(s.ctx, 8f);
             row.setPadding(pad, pad, Ui.dp(s.ctx, 14f), pad);
 
@@ -657,7 +663,7 @@ public final class HomeScreen {
 
             LinearLayout info = new LinearLayout(s.ctx);
             info.setOrientation(LinearLayout.VERTICAL);
-            info.setBackgroundColor(s.colors.cardVeil);
+            info.setBackground(Glass.drawable(s.ctx, s.colors, 0f, 0.45f));
             int pad = Ui.dp(s.ctx, 14f);
             info.setPadding(pad, Ui.dp(s.ctx, 10f), pad, Ui.dp(s.ctx, 12f));
 
