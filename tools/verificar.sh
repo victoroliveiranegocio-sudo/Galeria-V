@@ -27,8 +27,8 @@ for f in MainActivity.java core/AppExecutors.java core/Host.java core/Ui.java \
 done
 # domain é Java puro
 if grep -rq "^import android" "$JAVA/domain"; then fail "domain importando android"; fi
-# Versão do lote 2
-grep -q "^3 1.02$" tools/versao.txt || fail "versao.txt fora do lote 2"
+# Versão do lote 3
+grep -q "^4 1.03$" tools/versao.txt || fail "versao.txt fora do lote 3"
 # Manifesto e ícone do mascote
 grep -q 'android:label="GaleriaV"' app/src/main/AndroidManifest.xml || fail "label"
 grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml || fail "icon"
@@ -68,4 +68,23 @@ for f in README.md LEIA-ME-PARA-OUTRA-IA.md ARQUITETURA.md PEDIDOS.md \
   tools/build-ci.sh .github/workflows/build-apk.yml tools/icones-launcher.tar.gz.b64; do
   test -f "$f" || fail "falta $f"
 done
-echo "verificar: OK 1.02"
+# Lote 3 (1.03): tela cheia imersiva, botões e gestos (POCO M6 Pro 4G)
+test -f "$JAVA/core/Immersive.java" || fail "falta Immersive"
+grep -q "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" "$JAVA/core/Immersive.java" || fail "revelar transitorio"
+grep -q "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" "$JAVA/core/Immersive.java" || fail "imersivo legado"
+grep -q "setDecorFitsSystemWindows(false)" "$JAVA/core/Immersive.java" || fail "edge-to-edge"
+grep -q "getInsetsIgnoringVisibility" "$JAVA/core/Immersive.java" || fail "insets reservados"
+grep -q "getMandatorySystemGestureInsets" "$JAVA/core/Immersive.java" || fail "gestos obrigatorios"
+grep -q "setSystemGestureExclusionRects" "$JAVA/core/Immersive.java" || fail "exclusao gesto menu"
+grep -q "Immersive.apply(this)" "$JAVA/MainActivity.java" || fail "imersivo na activity"
+grep -q "applySafePadding(content" "$JAVA/MainActivity.java" || fail "conteudo seguro"
+grep -q "excludeFromSystemGestures(menuButton)" "$JAVA/MainActivity.java" || fail "menu fora do gesto"
+grep -q "onWindowFocusChanged" "$JAVA/MainActivity.java" || fail "restaura imersivo no foco"
+grep -q "registerOnBackInvokedCallback" "$JAVA/MainActivity.java" || fail "voltar preditivo"
+grep -q "private void handleBack()" "$JAVA/MainActivity.java" || fail "voltar unico"
+grep -q "Immersive.safeInsets" "$JAVA/ui/viewer/ViewerScreen.java" || fail "overlays viewer seguros"
+grep -q "applySafePadding(veil" "$JAVA/ui/windows/FloatingWindow.java" || fail "janela flutuante segura"
+grep -q 'android:enableOnBackInvokedCallback="true"' app/src/main/AndroidManifest.xml || fail "callback voltar manifesto"
+grep -q "shortEdges" app/src/main/res/values/styles.xml || fail "recorte camera"
+grep -q "@android:color/transparent" app/src/main/res/values/styles.xml || fail "barras transparentes"
+echo "verificar: OK 1.03"
