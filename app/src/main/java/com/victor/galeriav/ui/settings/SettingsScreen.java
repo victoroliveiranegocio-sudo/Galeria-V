@@ -20,6 +20,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.victor.galeriav.core.AppExecutors;
+import com.victor.galeriav.core.CrashLog;
 import com.victor.galeriav.core.Host;
 import com.victor.galeriav.core.Ui;
 import com.victor.galeriav.data.FontStore;
@@ -307,7 +308,7 @@ public final class SettingsScreen {
                 editorLabel.isEmpty() ? "Perguntar ao editar" : editorLabel,
                 Page.EDITOR, false));
         geral.addView(topicRow("◍", "Sites", "Seus sites", Page.SITES, false));
-        geral.addView(topicRow("i", "Sobre", "1.05", Page.SOBRE, false));
+        geral.addView(topicRow("i", "Sobre", "1.06", Page.SOBRE, false));
         col.addView(geral);
 
         return scroll(col);
@@ -1092,7 +1093,7 @@ public final class SettingsScreen {
         name.setPadding(0, Ui.dp(ctx, 14), 0, 0);
         card.addView(name);
 
-        TextView version = txt("Versão 1.05", 14, colors.accent2, false);
+        TextView version = txt("Versão 1.06", 14, colors.accent2, false);
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, Ui.dp(ctx, 2), 0, 0);
         card.addView(version);
@@ -1104,6 +1105,23 @@ public final class SettingsScreen {
         about.setPadding(0, Ui.dp(ctx, 12), 0, 0);
         card.addView(about);
         col.addView(card);
+        String lastError = CrashLog.last(ctx);
+        if (lastError != null) {
+            LinearLayout errCard = card();
+            errCard.setPadding(Ui.dp(ctx, 18), Ui.dp(ctx, 16),
+                    Ui.dp(ctx, 18), Ui.dp(ctx, 16));
+            TextView errTitle = txt("Último erro registrado", 15, fontColor(), true);
+            errCard.addView(errTitle);
+            TextView errBody = txt(lastError, 11, muted(), false);
+            errBody.setPadding(0, Ui.dp(ctx, 8), 0, 0);
+            errBody.setTextIsSelectable(true);
+            errCard.addView(errBody);
+            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            ep.topMargin = Ui.dp(ctx, 14);
+            col.addView(errCard, ep);
+        }
         return scroll(col);
     }
 
