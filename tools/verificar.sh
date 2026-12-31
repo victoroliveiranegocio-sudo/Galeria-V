@@ -27,8 +27,8 @@ for f in MainActivity.java core/AppExecutors.java core/Host.java core/Ui.java \
 done
 # domain é Java puro
 if grep -rq "^import android" "$JAVA/domain"; then fail "domain importando android"; fi
-# Versão do lote 5
-grep -q "^6 1.05$" tools/versao.txt || fail "versao.txt fora do lote 5"
+# Versão do lote 6
+grep -q "^7 1.06$" tools/versao.txt || fail "versao.txt fora do lote 6"
 # Manifesto e ícone do mascote
 grep -q 'android:label="GaleriaV"' app/src/main/AndroidManifest.xml || fail "label"
 grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml || fail "icon"
@@ -132,5 +132,15 @@ grep -q "Glass.drawable" "$JAVA/ui/settings/SettingsScreen.java" || fail "config
 grep -q "Glass.drawable" "$JAVA/ui/sites/SitesUi.java" || fail "sites vidro"
 grep -q "Glass.drawable" "$JAVA/ui/sites/BrowserScreen.java" || fail "navegador vidro"
 grep -q "colors.amoled" "$JAVA/theme/Glass.java" || fail "vidro amoled"
-grep -q "1.05" "$JAVA/ui/settings/SettingsScreen.java" || fail "sobre 1.05"
-echo "verificar: OK 1.05"
+grep -q "1.06" "$JAVA/ui/settings/SettingsScreen.java" || fail "sobre 1.06"
+# Lote 6 (1.06): abertura endurecida + icone mascote
+test -f "$JAVA/core/CrashLog.java" || fail "falta CrashLog"
+grep -q "CrashLog.install" "$JAVA/MainActivity.java" || fail "crashlog install"
+grep -q "showFallback" "$JAVA/MainActivity.java" || fail "fallback abertura"
+grep -q "root.post" "$JAVA/MainActivity.java" || fail "fundo apos primeiro frame"
+grep -q "SafeExecutor" "$JAVA/core/AppExecutors.java" || fail "executor seguro"
+grep -q "safeString" "$JAVA/data/Prefs.java" || fail "prefs seguras"
+grep -q "cachedTypeface" "$JAVA/ui/home/HomeScreen.java" || fail "fonte fora da main"
+grep -q "pending.bad" "$JAVA/download/DownloadQueue.java" || fail "quarentena fila"
+grep -q "CrashLog.last" "$JAVA/ui/settings/SettingsScreen.java" || fail "ultimo erro sobre"
+echo "verificar: OK 1.06"
