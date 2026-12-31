@@ -27,8 +27,8 @@ for f in MainActivity.java core/AppExecutors.java core/Host.java core/Ui.java \
 done
 # domain é Java puro
 if grep -rq "^import android" "$JAVA/domain"; then fail "domain importando android"; fi
-# Versão do lote 3
-grep -q "^4 1.03$" tools/versao.txt || fail "versao.txt fora do lote 3"
+# Versão do lote 4
+grep -q "^5 1.04$" tools/versao.txt || fail "versao.txt fora do lote 4"
 # Manifesto e ícone do mascote
 grep -q 'android:label="GaleriaV"' app/src/main/AndroidManifest.xml || fail "label"
 grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml || fail "icon"
@@ -87,4 +87,30 @@ grep -q "applySafePadding(veil" "$JAVA/ui/windows/FloatingWindow.java" || fail "
 grep -q 'android:enableOnBackInvokedCallback="true"' app/src/main/AndroidManifest.xml || fail "callback voltar manifesto"
 grep -q "shortEdges" app/src/main/res/values/styles.xml || fail "recorte camera"
 grep -q "@android:color/transparent" app/src/main/res/values/styles.xml || fail "barras transparentes"
-echo "verificar: OK 1.03"
+# Lote 4 (1.04): editar em outro app, compartilhar e girar a tela
+test -f "$JAVA/ui/windows/MediaActions.java" || fail "falta MediaActions"
+grep -q "Editar em outro app" "$JAVA/ui/windows/MediaActions.java" || fail "seletor editor"
+grep -q "ACTION_EDIT" "$JAVA/ui/windows/MediaActions.java" || fail "intent editar"
+grep -q "ACTION_SEND" "$JAVA/ui/windows/MediaActions.java" || fail "intent compartilhar"
+grep -q "createChooser" "$JAVA/ui/windows/MediaActions.java" || fail "chooser compartilhar"
+grep -q "FLAG_GRANT_WRITE_URI_PERMISSION" "$JAVA/ui/windows/MediaActions.java" || fail "escrita editor"
+grep -q "grantUriPermission" "$JAVA/ui/windows/MediaActions.java" || fail "concessao uri"
+grep -q "clearEditorApp" "$JAVA/ui/windows/MediaActions.java" || fail "editor sumido volta seletor"
+grep -q "editorPackage" "$JAVA/data/Prefs.java" || fail "pref editor"
+grep -q "setEditorApp" "$JAVA/data/Prefs.java" || fail "salvar editor"
+grep -q "App de edição" "$JAVA/ui/settings/SettingsScreen.java" || fail "topico app edicao"
+grep -q "pageEditor" "$JAVA/ui/settings/SettingsScreen.java" || fail "pagina app edicao"
+grep -q "MediaActions.share" "$JAVA/ui/folder/FolderScreen.java" || fail "compartilhar pasta"
+grep -q "MediaActions.edit" "$JAVA/ui/folder/FolderScreen.java" || fail "editar pasta"
+grep -q "MediaActions.share" "$JAVA/ui/viewer/ViewerScreen.java" || fail "compartilhar viewer"
+grep -q "MediaActions.edit" "$JAVA/ui/viewer/ViewerScreen.java" || fail "editar viewer"
+grep -q "Girar a tela" "$JAVA/ui/viewer/ViewerScreen.java" || fail "icone girar"
+grep -q "Gravity.BOTTOM | Gravity.START" "$JAVA/ui/viewer/ViewerScreen.java" || fail "girar canto inferior esquerdo"
+grep -q "excludeFromSystemGestures(s.rotateButton)" "$JAVA/ui/viewer/ViewerScreen.java" || fail "girar fora do gesto"
+grep -q "toggleViewerOrientation" "$JAVA/core/Host.java" || fail "host girar"
+grep -q "SCREEN_ORIENTATION_SENSOR_LANDSCAPE" "$JAVA/MainActivity.java" || fail "paisagem sensor"
+grep -q "SCREEN_ORIENTATION_UNSPECIFIED" "$JAVA/MainActivity.java" || fail "restaura orientacao"
+grep -q "<queries>" app/src/main/AndroidManifest.xml || fail "queries manifesto"
+grep -q "android.intent.action.EDIT" app/src/main/AndroidManifest.xml || fail "queries editar"
+grep -q "android.intent.action.SEND" app/src/main/AndroidManifest.xml || fail "queries compartilhar"
+echo "verificar: OK 1.04"
