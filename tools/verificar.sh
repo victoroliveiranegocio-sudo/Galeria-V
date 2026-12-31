@@ -27,8 +27,8 @@ for f in MainActivity.java core/AppExecutors.java core/Host.java core/Ui.java \
 done
 # domain é Java puro
 if grep -rq "^import android" "$JAVA/domain"; then fail "domain importando android"; fi
-# Versão do lote 4
-grep -q "^5 1.04$" tools/versao.txt || fail "versao.txt fora do lote 4"
+# Versão do lote 5
+grep -q "^6 1.05$" tools/versao.txt || fail "versao.txt fora do lote 5"
 # Manifesto e ícone do mascote
 grep -q 'android:label="GaleriaV"' app/src/main/AndroidManifest.xml || fail "label"
 grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml || fail "icon"
@@ -113,4 +113,24 @@ grep -q "SCREEN_ORIENTATION_UNSPECIFIED" "$JAVA/MainActivity.java" || fail "rest
 grep -q "<queries>" app/src/main/AndroidManifest.xml || fail "queries manifesto"
 grep -q "android.intent.action.EDIT" app/src/main/AndroidManifest.xml || fail "queries editar"
 grep -q "android.intent.action.SEND" app/src/main/AndroidManifest.xml || fail "queries compartilhar"
-echo "verificar: OK 1.04"
+# Lote 5 (1.05): visual Pinterest + iOS Liquid Glass
+test -f "$JAVA/theme/Glass.java" || fail "falta Glass"
+grep -q "frostedBackdrop" "$JAVA/theme/Glass.java" || fail "frosted janela"
+grep -q "Blur.gaussian" "$JAVA/theme/Glass.java" || fail "blur backdrop cache"
+grep -q "OvershootInterpolator" "$JAVA/theme/Glass.java" || fail "spring"
+grep -q "Drawable rim" "$JAVA/theme/Glass.java" || fail "aro vidro"
+grep -q "Glass.frostedBackdrop" "$JAVA/ui/windows/FloatingWindow.java" || fail "janela frosted"
+grep -q "Glass.springIn" "$JAVA/ui/windows/FloatingWindow.java" || fail "janela spring"
+grep -q "setClipToOutline(true)" "$JAVA/ui/windows/FloatingWindow.java" || fail "janela cantos vidro"
+grep -q "Glass.circle" "$JAVA/MainActivity.java" || fail "menu bolha vidro"
+grep -q "Glass.spring()" "$JAVA/MainActivity.java" || fail "troca tela spring"
+grep -q "Glass.circle" "$JAVA/ui/viewer/ViewerScreen.java" || fail "girar vidro"
+grep -q "Glass.drawable" "$JAVA/ui/viewer/ViewerScreen.java" || fail "viewer vidro"
+grep -q "Glass.rim" "$JAVA/ui/home/HomeScreen.java" || fail "pastas aro vidro"
+grep -q "Glass.rim" "$JAVA/ui/folder/FolderScreen.java" || fail "midias aro vidro"
+grep -q "Glass.drawable" "$JAVA/ui/settings/SettingsScreen.java" || fail "config vidro"
+grep -q "Glass.drawable" "$JAVA/ui/sites/SitesUi.java" || fail "sites vidro"
+grep -q "Glass.drawable" "$JAVA/ui/sites/BrowserScreen.java" || fail "navegador vidro"
+grep -q "colors.amoled" "$JAVA/theme/Glass.java" || fail "vidro amoled"
+grep -q "1.05" "$JAVA/ui/settings/SettingsScreen.java" || fail "sobre 1.05"
+echo "verificar: OK 1.05"
