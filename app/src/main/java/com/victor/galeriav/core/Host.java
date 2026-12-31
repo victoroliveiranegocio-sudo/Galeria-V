@@ -35,6 +35,12 @@ public interface Host {
     /** Pede ao sistema a escolha da pasta de fontes (SAF, árvore de documentos). */
     void pickFontFolder();
 
+    /**
+     * Gira a tela do visualizador: retrato <-> paisagem. Só vale no
+     * visualizador; ao sair dele, a orientação volta ao normal.
+     */
+    void toggleViewerOrientation();
+
     /** Mostra um aviso curto. */
     void toast(String msg);
 
