@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -32,6 +33,7 @@ import com.victor.galeriav.domain.TransitionStyle;
 import com.victor.galeriav.theme.ThemeEngine;
 import com.victor.galeriav.ui.sites.SitesScreen;
 import com.victor.galeriav.ui.windows.FloatingWindow;
+import com.victor.galeriav.ui.windows.MediaActions;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -56,7 +58,8 @@ public final class SettingsScreen {
     /** Subpáginas possíveis; ROOT é a lista de tópicos. */
     private enum Page {
         ROOT, TEMAS, COR_TEMA, ESQUEMA, PASTAS, MIDIAS, MINIATURAS, FONTES,
-        COR_FONTE, FUNDO, DESFOQUE, MOVIMENTO, TRANSICOES, LIXEIRA, SITES, SOBRE
+        COR_FONTE, FUNDO, DESFOQUE, MOVIMENTO, TRANSICOES, LIXEIRA, EDITOR,
+        SITES, SOBRE
     }
 
     private interface ColorPick {
@@ -230,6 +233,7 @@ public final class SettingsScreen {
             case MOVIMENTO: content = pageMovimento(); break;
             case TRANSICOES: content = pageTransicoes(); break;
             case LIXEIRA: content = pageLixeira(); break;
+            case EDITOR: content = pageEditor(); break;
             case SITES: content = SitesScreen.create(host); break;
             case SOBRE: content = pageSobre(); break;
             case ROOT:
@@ -296,8 +300,12 @@ public final class SettingsScreen {
                 prefs.transition().label(), Page.TRANSICOES, true));
         geral.addView(topicRow("♺", "Lixeira",
                 prefs.trashEnabled() ? "30 dias" : "Desativada", Page.LIXEIRA, false));
+        String editorLabel = MediaActions.savedEditorLabel(ctx);
+        geral.addView(topicRow("✎", "App de edição",
+                editorLabel.isEmpty() ? "Perguntar ao editar" : editorLabel,
+                Page.EDITOR, false));
         geral.addView(topicRow("◍", "Sites", "Seus sites", Page.SITES, false));
-        geral.addView(topicRow("i", "Sobre", "1.02", Page.SOBRE, false));
+        geral.addView(topicRow("i", "Sobre", "1.04", Page.SOBRE, false));
         col.addView(geral);
 
         return scroll(col);
@@ -1005,6 +1013,63 @@ public final class SettingsScreen {
         return row;
     }
 
+    /**
+     * App de edição: troca o app salvo de "Editar em outro app".
+     * A escolha feita aqui vale para as próximas edições; "Perguntar
+     * ao editar" limpa a escolha e o seletor volta a aparecer.
+     */
+    private View pageEditor() {
+        LinearLayout col = subColumn("App de edição",
+                "O app que abre ao tocar em \u201cEditar em outro app\u201d "
+                        + "segurando numa imagem.");
+        List<MediaActions.EditorApp> editors =
+                MediaActions.editorApps(ctx, "image/*");
+        String savedPkg = prefs.editorPackage();
+        String savedCls = prefs.editorClass();
+
+        LinearLayout card = card();
+        card.addView(optionRow("Perguntar ao editar",
+                "Mostra o seletor de apps na próxima edição.",
+                iconBadge("?"),
+                savedPkg.isEmpty() || savedCls.isEmpty(),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        prefs.clearEditorApp();
+                        rebuild();
+                    }
+                }));
+        for (final MediaActions.EditorApp editor : editors) {
+            card.addView(divider());
+            ImageView icon = new ImageView(ctx);
+            if (editor.icon != null) {
+                icon.setImageDrawable(editor.icon);
+            }
+            icon.setLayoutParams(new LinearLayout.LayoutParams(
+                    Ui.dp(ctx, 36), Ui.dp(ctx, 36)));
+            card.addView(optionRow(editor.label, editor.packageName, icon,
+                    editor.matches(savedPkg, savedCls),
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            prefs.setEditorApp(editor.packageName,
+                                    editor.className, editor.label);
+                            rebuild();
+                        }
+                    }));
+        }
+        col.addView(card);
+        if (editors.isEmpty()) {
+            col.addView(note("Nenhum app de edição de imagem foi "
+                    + "encontrado no aparelho."));
+        } else {
+            col.addView(note("A troca vale já na próxima edição; "
+                    + "se o app escolhido for desinstalado, o seletor "
+                    + "volta a aparecer sozinho."));
+        }
+        return scroll(col);
+    }
+
     private View pageSobre() {
         LinearLayout col = subColumn("Sobre", "Sua galeria, do seu jeito.");
         LinearLayout card = card();
@@ -1025,7 +1090,7 @@ public final class SettingsScreen {
         name.setPadding(0, Ui.dp(ctx, 14), 0, 0);
         card.addView(name);
 
-        TextView version = txt("Versão 1.02", 14, colors.accent2, false);
+        TextView version = txt("Versão 1.04", 14, colors.accent2, false);
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, Ui.dp(ctx, 2), 0, 0);
         card.addView(version);
