@@ -30,6 +30,9 @@ public final class Prefs {
     private static final String K_TRASH = "trash_enabled";
     private static final String K_TRANSITION = "transition";
     private static final String K_FONT_HINT = "font_folder_hint_shown";
+    private static final String K_EDITOR_PACKAGE = "editor_package";
+    private static final String K_EDITOR_CLASS = "editor_class";
+    private static final String K_EDITOR_LABEL = "editor_label";
 
     /** Cor base padrão do tema: um verde-azulado (teal). */
     public static final int DEFAULT_BASE_COLOR = 0xFF0E7C86;
@@ -189,6 +192,40 @@ public final class Prefs {
 
     public void setTrashEnabled(boolean enabled) {
         sp.edit().putBoolean(K_TRASH, enabled).apply();
+    }
+
+    // --- App de edição ("Editar em outro app") ------------------------------
+
+    /** Pacote do app de edição escolhido uma única vez; "" = perguntar. */
+    public String editorPackage() {
+        String pkg = sp.getString(K_EDITOR_PACKAGE, "");
+        return pkg == null ? "" : pkg;
+    }
+
+    /** Componente (activity) do app de edição escolhido; "" = perguntar. */
+    public String editorClass() {
+        String cls = sp.getString(K_EDITOR_CLASS, "");
+        return cls == null ? "" : cls;
+    }
+
+    /** Nome exibível do app de edição escolhido, guardado junto. */
+    public String editorLabel() {
+        String label = sp.getString(K_EDITOR_LABEL, "");
+        return label == null ? "" : label;
+    }
+
+    /** Salva a escolha do app de edição (seletor ou configurações). */
+    public void setEditorApp(String pkg, String cls, String label) {
+        sp.edit()
+                .putString(K_EDITOR_PACKAGE, pkg == null ? "" : pkg)
+                .putString(K_EDITOR_CLASS, cls == null ? "" : cls)
+                .putString(K_EDITOR_LABEL, label == null ? "" : label)
+                .apply();
+    }
+
+    /** Limpa a escolha: volta a perguntar ao editar. */
+    public void clearEditorApp() {
+        setEditorApp("", "", "");
     }
 
     public TransitionStyle transition() {
