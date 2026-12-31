@@ -9,5 +9,5 @@
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:fontFamily">sans</item>
     </style>
-    <color name="ic_launcher_background">#0E7C86</color>
+    <color name="ic_launcher_background">#07525C</color>
 </resources>
