@@ -1,0 +1,369 @@
+package com.victor.galeriav;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.Toast;
+
+import com.victor.galeriav.core.AppExecutors;
+import com.victor.galeriav.core.Host;
+import com.victor.galeriav.core.Ui;
+import com.victor.galeriav.data.FontStore;
+import com.victor.galeriav.data.Prefs;
+import com.victor.galeriav.data.TrashManager;
+import com.victor.galeriav.domain.FolderItem;
+import com.victor.galeriav.domain.MediaItem;
+import com.victor.galeriav.download.DownloadQueue;
+import com.victor.galeriav.theme.BackgroundView;
+import com.victor.galeriav.ui.folder.FolderScreen;
+import com.victor.galeriav.ui.home.HomeScreen;
+import com.victor.galeriav.ui.settings.SettingsScreen;
+import com.victor.galeriav.ui.sites.SitesScreen;
+import com.victor.galeriav.ui.viewer.ViewerScreen;
+import com.victor.galeriav.ui.windows.FloatingWindow;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.List;
+
+/**
+ * Atividade única do GaleriaV.
+ *
+ * A tela inicial é sempre a de pastas. O único botão do app é o de três
+ * traços no canto inferior direito (PNG transparente, sem borda, tile ou
+ * moldura), que abre as configurações. A navegação entre pastas, mídia e
+ * configurações é uma pilha simples sobre o fundo do tema.
+ */
+public class MainActivity extends Activity implements Host {
+
+    private static final int REQ_PERMISSION = 10;
+    private static final int REQ_BACKGROUND = 11;
+    private static final int REQ_FONT_FOLDER = 12;
+
+    private enum Screen { HOME, FOLDER, VIEWER, SETTINGS }
+
+    private BackgroundView background;
+    private FrameLayout content;
+    private ImageView menuButton;
+    private Screen screen = Screen.HOME;
+    private FolderItem currentFolder;
+    private List<MediaItem> currentMedia;
+    private int currentIndex;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        FrameLayout root = new FrameLayout(this);
+        background = new BackgroundView(this);
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+        content = new FrameLayout(this);
+        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+
+        menuButton = new ImageView(this);
+        menuButton.setImageResource(R.drawable.menu_tres_tracos);
+        menuButton.setContentDescription("Configurações");
+        int size = Ui.dp(this, 56);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
+        lp.gravity = Gravity.BOTTOM | Gravity.END;
+        lp.rightMargin = Ui.dp(this, 10);
+        lp.bottomMargin = Ui.dp(this, 18);
+        int pad = Ui.dp(this, 12);
+        menuButton.setPadding(pad, pad, pad, pad);
+        menuButton.setOnClickListener(v -> openSettings());
+        root.addView(menuButton, lp);
+        setContentView(root);
+
+        background.reload(Prefs.get(this));
+        updateMenuTint();
+        AppExecutors.io().execute(() -> TrashManager.purgeExpired(this));
+        // Retomada automática: a primeira chamada relê a fila
+        // persistida e continua os downloads pendentes.
+        DownloadQueue.get(this);
+        showHome();
+        // Permissão de mídia: sem pedido direto na abertura. Quem
+        // pede é a própria tela inicial (janela de confirmação +
+        // toque), para não duplicar o fluxo nem disparar o diálogo
+        // do sistema antes de o usuário entender o porquê.
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Prefs.get(this).parallax()) background.startSensor();
+    }
+
+    @Override
+    protected void onPause() {
+        background.stopSensor();
+        super.onPause();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        com.victor.galeriav.media.ThumbLoader.clearMemory();
+    }
+
+    // ---------- Host ----------
+    @Override public Activity activity() { return this; }
+
+    @Override
+    public void openFolder(FolderItem folder) {
+        currentFolder = folder;
+        screen = Screen.FOLDER;
+        swap(FolderScreen.create(this, folder), true);
+    }
+
+    @Override
+    public void openMedia(List<MediaItem> list, int index) {
+        currentMedia = list;
+        currentIndex = index;
+        screen = Screen.VIEWER;
+        swap(ViewerScreen.create(this, list, index), false);
+    }
+
+    @Override
+    public void openSettings() {
+        if (screen == Screen.SETTINGS) return;
+        screen = Screen.SETTINGS;
+        // Sem o botão de três traços dentro das configurações:
+        // lá ele não teria função (já estamos nelas).
+        swap(SettingsScreen.create(this), false);
+    }
+
+    @Override
+    public void back() {
+        onBackPressed();
+    }
+
+    @Override
+    public void refreshTheme() {
+        background.reload(Prefs.get(this));
+        updateMenuTint();
+        if (Prefs.get(this).parallax()) background.startSensor();
+        else background.stopSensor();
+        rebuildCurrent();
+    }
+
+    @Override
+    public void pickBackground() {
+        Intent intent = new Intent(Intent.ACTION_PICK);
+        intent.setType("image/*");
+        try {
+            startActivityForResult(intent, REQ_BACKGROUND);
+        } catch (Exception e) {
+            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+            fallback.setType("image/*");
+            startActivityForResult(fallback, REQ_BACKGROUND);
+        }
+    }
+
+    @Override
+    public void pickFontFolder() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent, REQ_FONT_FOLDER);
+    }
+
+    @Override
+    public void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+
+    // ---------- navegação ----------
+    private void showHome() {
+        screen = Screen.HOME;
+        currentFolder = null;
+        swap(HomeScreen.create(this), true);
+    }
+
+    private void rebuildCurrent() {
+        switch (screen) {
+            case FOLDER:
+                if (currentFolder != null) swap(FolderScreen.create(this, currentFolder), true);
+                else showHome();
+                break;
+            case VIEWER:
+                if (currentMedia != null) {
+                    swap(ViewerScreen.create(this, currentMedia, currentIndex), false);
+                } else showHome();
+                break;
+            case SETTINGS:
+                swap(SettingsScreen.create(this), false);
+                break;
+            default:
+                showHome();
+        }
+    }
+
+    /**
+     * Troca a tela. O botão único de três traços só aparece onde ele
+     * tem função: HOME e FOLDER (acesso às configurações); oculto em
+     * SETTINGS (já estamos nelas) e VIEWER (mídia em tela cheia).
+     */
+    private void swap(View view, boolean menuVisible) {
+        content.removeAllViews();
+        content.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        menuButton.setVisibility(menuVisible ? View.VISIBLE : View.GONE);
+        menuButton.bringToFront();
+    }
+
+    /**
+     * Tinta do botão de três traços na cor de texto efetiva do tema:
+     * o PNG é branco transparente e sumiria sobre fundo claro; com a
+     * tinta ele acompanha a cor da fonte escolhida (sem borda, tile
+     * ou moldura). No AMOLED com fonte escura salva, força branco —
+     * mesma regra de exibição das configurações, sem apagar a
+     * preferência.
+     */
+    private void updateMenuTint() {
+        Prefs prefs = Prefs.get(this);
+        int color = prefs.fontColor();
+        if (prefs.amoled() && isDark(color)) {
+            color = 0xFFFFFFFF;
+        }
+        menuButton.setColorFilter(color);
+    }
+
+    /** Luminância percebida baixa demais para fundo preto. */
+    private static boolean isDark(int color) {
+        double luminance = (0.299 * ((color >> 16) & 0xFF)
+                + 0.587 * ((color >> 8) & 0xFF)
+                + 0.114 * (color & 0xFF)) / 255.0;
+        return luminance < 0.40;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (FloatingWindow.hasOpen(this)) {
+            FloatingWindow.dismissTop(this);
+            return;
+        }
+        if (screen == Screen.SETTINGS && SettingsScreen.handleBack()) return;
+        switch (screen) {
+            case VIEWER:
+                if (currentFolder != null) openFolder(currentFolder);
+                else showHome();
+                break;
+            case FOLDER:
+            case SETTINGS:
+                showHome();
+                break;
+            default:
+                super.onBackPressed();
+        }
+    }
+
+    // ---------- resultados ----------
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // 7001 é o código usado pelas telas (home/pasta) no fluxo de
+        // permissão delas; REQ_PERMISSION fica por compatibilidade.
+        if (requestCode == REQ_PERMISSION || requestCode == 7001) rebuildCurrent();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        // Seletor de pasta de destino dos Sites (REQ_DOWNLOAD_FOLDER):
+        // repassa antes do guarda de RESULT_OK, porque o cancelamento
+        // também precisa chegar lá (aviso + limpeza do pendente).
+        if (TrashManager.handleActivityResult(requestCode, resultCode)) return;
+        if (SitesScreen.handleActivityResult(requestCode, resultCode, data)) return;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQ_BACKGROUND) {
+            saveBackground(uri);
+        } else if (requestCode == REQ_FONT_FOLDER) {
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) { }
+            toast("Instalando fontes…");
+            FontStore.installBatch(this, uri, result -> {
+                toast("Fontes instaladas: " + result.installed
+                        + " · já existiam: " + result.skipped);
+                refreshTheme();
+            });
+        }
+    }
+
+    /** Copia o fundo escolhido (interna/SD) reduzido para o armazenamento do app. */
+    private void saveBackground(Uri uri) {
+        AppExecutors.io().execute(() -> {
+            try {
+                Bitmap bmp;
+                int orientation = ExifInterface.ORIENTATION_NORMAL;
+                try (InputStream exifIn = getContentResolver().openInputStream(uri)) {
+                    if (exifIn != null) {
+                        orientation = new ExifInterface(exifIn).getAttributeInt(
+                                ExifInterface.TAG_ORIENTATION,
+                                ExifInterface.ORIENTATION_NORMAL);
+                    }
+                } catch (Exception ignored) { }
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeStream(in, null, bounds);
+                    int sample = 1;
+                    while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1440) {
+                        sample *= 2;
+                    }
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inSampleSize = sample;
+                    try (InputStream in2 = getContentResolver().openInputStream(uri)) {
+                        bmp = BitmapFactory.decodeStream(in2, null, opts);
+                    }
+                }
+                if (bmp == null) throw new IllegalStateException("imagem inválida");
+                bmp = applyExifOrientation(bmp, orientation);
+                File out = new File(getFilesDir(), "fundo.jpg");
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    bmp.compress(Bitmap.CompressFormat.JPEG, 90, fos);
+                }
+                Prefs.get(this).setBackgroundPath(out.getAbsolutePath());
+                AppExecutors.post(this::refreshTheme);
+            } catch (Exception e) {
+                AppExecutors.post(() -> FloatingWindow.message(this, "Imagem de fundo",
+                        "Não consegui usar essa imagem como fundo."));
+            }
+        });
+    }
+
+    /** Aplica a orientação EXIF antes de gravar o fundo (senão foto girada salva deitada). */
+    private static Bitmap applyExifOrientation(Bitmap bmp, int orientation) {
+        Matrix matrix = new Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_ROTATE_90: matrix.postRotate(90); break;
+            case ExifInterface.ORIENTATION_ROTATE_180: matrix.postRotate(180); break;
+            case ExifInterface.ORIENTATION_ROTATE_270: matrix.postRotate(270); break;
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: matrix.postScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL: matrix.postScale(1, -1); break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                matrix.postRotate(90); matrix.postScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                matrix.postRotate(270); matrix.postScale(-1, 1); break;
+            default: return bmp;
+        }
+        try {
+            Bitmap rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), matrix, true);
+            if (rotated != bmp) bmp.recycle();
+            return rotated;
+        } catch (Exception e) {
+            return bmp;
+        }
+    }
+}
