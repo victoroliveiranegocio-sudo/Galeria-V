@@ -352,7 +352,7 @@ public final class DownloadQueue {
             }
             try {
                 processJob(job);
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 // Falha inesperada de um lote nunca derruba a fila.
                 Log.w(TAG, "Falha inesperada em lote de download", e);
                 job.finished = true;
@@ -572,7 +572,7 @@ public final class DownloadQueue {
                     if (cookie != null && !cookie.isEmpty()) {
                         conn.setRequestProperty("Cookie", cookie);
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                     // Sem WebView inicializado não há cookie; segue sem.
                 }
             }
@@ -923,6 +923,12 @@ public final class DownloadQueue {
         if (!pendingFile.isFile()) {
             return;
         }
+        if (pendingFile.length() > 4L * 1024L * 1024L) {
+            // Fila absurda/corrompida: quarentena, app abre limpo.
+            //noinspection ResultOfMethodCallIgnored
+            pendingFile.renameTo(new File(pendingFile.getParentFile(), "pending.bad"));
+            return;
+        }
         List<Job> restored = new ArrayList<>();
         BufferedReader reader = null;
         try {
@@ -942,14 +948,15 @@ public final class DownloadQueue {
                             ? Uri.parse(parts[1]) : null;
                     label = parts.length > 2 ? parts[2] : null;
                     urls = new ArrayList<>();
-                } else if (urls != null && !line.trim().isEmpty()) {
+                } else if (urls != null && urls.size() < 2000
+                        && line.length() < 8192 && !line.trim().isEmpty()) {
                     urls.add(line.trim());
                 }
             }
             if (urls != null && !urls.isEmpty()) {
                 restored.add(new Job(urls, treeUri, label, null));
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
             Log.w(TAG, "Não foi possível ler a fila pendente", e);
         } finally {
             if (reader != null) {
